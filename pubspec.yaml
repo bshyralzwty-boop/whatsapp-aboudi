@@ -1,0 +1,14 @@
+name: aboudi_chat
+description: عبودي شات - المهندس عبد الفتاح بيرم
+version: 1.0.0+1
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^2.24.0
+  cloud_firestore: ^4.13.0
+  image_picker: ^1.0.7
+  shared_preferences: ^2.2.2
+flutter:
+  uses-material-design: true
