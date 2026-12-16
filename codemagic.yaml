@@ -10,9 +10,8 @@ workflows:
         script: |
           mkdir -p lib
           mv main.dart lib/main.dart || true
-          mv firebase_options.dart lib/firebase_options.dart || tr
-      flutter create . --platforms=android --project-name whatsapp_aboudi --org com.aboudi.whatsapp || true
-                cp google-services.json android/app/google-services.json || true
+          mv firebase_options.dart lib/firebase_options.dart || true
+          cp google-services.json android/app/google-services.json || true
       - name: Build APK
         script: |
           flutter pub get
