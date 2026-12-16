@@ -1,16 +1,19 @@
 workflows:
   android-workflow:
     name: Android Workflow
-    instance_type: mac_mini_m1
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       flutter: stable
     scripts:
-      - name: Setup project structure
+      - name: Setup project
         script: |
           mkdir -p lib
-          mv main.dart lib/main.dart || true
-          mv firebase_options.dart lib/firebase_options.dart || true
+          cp main.dart /tmp/main.dart || true
+          cp firebase_options.dart /tmp/firebase_options.dart || true
+          flutter create --platforms=android .
+          cp /tmp/main.dart lib/main.dart || true
+          cp /tmp/firebase_options.dart lib/firebase_options.dart || true
           cp google-services.json android/app/google-services.json || true
       - name: Build APK
         script: |
