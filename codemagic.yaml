@@ -1,23 +1,31 @@
 workflows:
   android-workflow:
     name: Android Workflow
+    max_build_duration: 120
     instance_type: mac_mini_m2
-    max_build_duration: 60
     environment:
       flutter: stable
+      java: 17
+      xcode: latest
+      groups:
+        - google_play
+      vars:
+        PACKAGE_NAME: "com.aboudi.whatsapp"
+        GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=false"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
     scripts:
-      - name: Setup project
+      - name: Fix Android Folder - Complete
         script: |
-          mkdir -p lib
-          cp main.dart /tmp/main.dart || true
-          cp firebase_options.dart /tmp/firebase_options.dart || true
-          flutter create --platforms=android .
-          cp /tmp/main.dart lib/main.dart || true
-          cp /tmp/firebase_options.dart lib/firebase_options.dart || true
-          cp google-services.json android/app/google-services.json || true
-      - name: Build APK
-        script: |
-          flutter pub get
-          flutter build apk --release
-    artifacts:
-      - build/app/outputs/flutter-apk/app-release.apk
+          set -e
+          echo "=== Fixing Project ==="
+          ls -la
+          # حفظ الملفات المهمة
+          cp main.dart /tmp/main.dart.bak || true
+          cp pubspec.yaml /tmp/pubspec.yaml.bak || true
+          
+          # توليد مجلد android
