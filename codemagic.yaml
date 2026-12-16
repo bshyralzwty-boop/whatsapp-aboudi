@@ -1,0 +1,20 @@
+workflows:
+  android-workflow:
+    name: Android Workflow
+    instance_type: mac_mini_m1
+    max_build_duration: 60
+    environment:
+      flutter: stable
+    scripts:
+      - name: Setup project structure
+        script: |
+          mkdir -p lib
+          mv main.dart lib/main.dart || true
+          mv firebase_options.dart lib/firebase_options.dart || true
+          flutter create . --platforms=android --project-name whatsapp_aboudi --org com.aboudi.whatsapp || true
+      - name: Build APK
+        script: |
+          flutter pub get
+          flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
