@@ -51,9 +51,15 @@ jobs:
                               t = t.replace("android {", 'android {\n    namespace "' + m.group(1) + '"', 1)
               open(f, "w", encoding="utf-8").write(t)
           print("Patched", len(files), "libraries")
+          app = "temp_app/android/app/build.gradle.kts"
+          t = open(app, encoding="utf-8").read()
+          t = re.sub(r"minSdk = \d+", "minSdk = 23", t)
+          if "Desugaring" not in t:
+              t = t.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+              t += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n}\n'
+          open(app, "w", encoding="utf-8").write(t)
+          print("Desugaring enabled")
           PY
-          sed -i -E 's/minSdk = [0-9]+/minSdk = 23/' temp_app/android/app/build.gradle.kts || true
-          sed -i -E 's/minSdkVersion [0-9]+/minSdkVersion 23/' temp_app/android/app/build.gradle || true
 
       - name: Build APK
         run: |
