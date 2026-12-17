@@ -1,31 +1,31 @@
-name: aboudi_chat
-description: عبودي شات - المهندس عبد الفتاح بيرم
-version: 1.0.0+1
-publish_to: 'none'
-environment:
-  sdk: '>=3.0.0 <4.0.0'
-
-dependencies:
-  flutter:
-    sdk: flutter
-  firebase_core: ^2.32.0
-  cloud_firestore: ^4.17.0
-  firebase_auth: ^4.19.0
-  firebase_messaging: ^14.9.4
-  firebase_storage: ^11.7.0
-  flutter_local_notifications: ^17.2.3
-  image_picker: ^1.1.2
-  record: ^5.2.0
-  audioplayers: ^6.1.0
-  permission_handler: ^11.3.1
-  path_provider: ^2.1.2
-  file_picker: ^8.0.6
-  in_app_review: ^2.0.9
-  url_launcher: ^6.3.0
-  share_plus: ^10.0.2
-  cached_network_image: ^3.3.1
-  connectivity_plus: ^6.0.5
-  shared_preferences: ^2.2.3
-
-flutter:
-  uses-material-design: true
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Setup project
+        run: |
+          cp main.dart /tmp/main.dart
+          cp pubspec.yaml /tmp/pubspec.yaml
+          cp google-services.json /tmp/google-services.json || true
+          cp firebbase_options.dart /tmp/firebase_options.dart || cp firebase_options.dart /tmp/firebase_options.dart || true
+          rm -f pubspec.yaml pubspec.lock
+          flutter create --org com.aboudi --project-name aboudi_chat .
+          cp /tmp/main.dart lib/main.dart
+          cp /tmp/pubspec.yaml pubspec.yaml
+          cp /tmp/google-services.json android/app/google-services.json || true
+          cp /tmp/firebase_options.dart lib/firebase_options.dart || true
+          sed -i 's/share_plus:.*/share_plus: ^10.0.0/' pubspec.yaml
+          grep share_plus pubspec.yaml
+          flutter pub get
+      - name: Build APK
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whatsapp-aboudi-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
