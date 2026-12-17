@@ -1,31 +1,46 @@
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
+
       - name: Setup project
         run: |
-          cp main.dart /tmp/main.dart
-          cp pubspec.yaml /tmp/pubspec.yaml
-          cp google-services.json /tmp/google-services.json || true
-          cp firebase_options.dart /tmp/firebase_options.dart || true
-          rm -f pubspec.yaml pubspec.lock
-          flutter create --org com.aboudi --project-name aboudi_chat .
-          cp /tmp/main.dart lib/main.dart
-          cp /tmp/pubspec.yaml pubspec.yaml
-          cp /tmp/google-services.json android/app/google-services.json || true
-          cp /tmp/firebase_options.dart lib/firebase_options.dart || true
-          sed -i 's/compileOptions {/compileOptions {\n        isCoreLibraryDesugaringEnabled = true/' android/app/build.gradle.kts
-          echo 'dependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }' >> android/app/build.gradle.kts
+          flutter create --org com.aboudi --project-name aboudi_chat temp_app
+          cp -r lib/* temp_app/lib/
+          cp pubspec.yaml temp_app/pubspec.yaml
+          cd temp_app
           flutter pub get
+
+      - name: Fix all libraries compileSdk
+        run: |
+          find ~/.pub-cache/hosted -path "*/android/build.gradle" -exec sed -i -E 's/compileSdk(Version)?[[:space:]=]+[0-9]+/compileSdk = 36/g' {} + || true
+          find ~/.pub-cache/hosted -path "*/android/build.gradle.kts" -exec sed -i -E 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' {} + || true
+          echo "All libraries patched to compileSdk 36"
+
       - name: Build APK
-        run: flutter build apk --release
+        run: |
+          cd temp_app
+          flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
-          name: whatsapp-aboudi-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: app-release
+          path: temp_app/build/app/outputs/flutter-apk/app-release.apk
