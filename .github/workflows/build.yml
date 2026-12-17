@@ -1,0 +1,24 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: تجهيز المشروع
+        run: |
+          cp main.dart /tmp/main.dart
+          cp google-services.json /tmp/google-services.json || true
+          flutter create --org com.aboudi --project-name whatsapp_aboudi .
+          cp /tmp/main.dart lib/main.dart
+          cp /tmp/google-services.json android/app/google-services.json || true
+          flutter pub add firebase_core cloud_firestore firebase_auth shared_preferences
+      - name: بناء التطبيق
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whatsapp-aboudi-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
