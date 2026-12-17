@@ -39,6 +39,7 @@ jobs:
           for f in files:
               t = open(f, encoding="utf-8", errors="ignore").read()
               t = re.sub(r"compileSdk(Version)?\s*=?\s*\d+", "compileSdk = 36", t)
+              t = re.sub(r"minSdk(Version)?\s*=?\s*\d+", "minSdk = 23", t)
               if "namespace" not in t:
                   mpath = os.path.join(os.path.dirname(f), "src/main/AndroidManifest.xml")
                   if os.path.exists(mpath):
