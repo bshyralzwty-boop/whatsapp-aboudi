@@ -28,5 +28,8 @@ dependencies:
   connectivity_plus: ^6.0.5
   shared_preferences: ^2.2.3
 
+dependency_overrides:
+  record_platform_interface: 1.2.0
+
 flutter:
   uses-material-design: true
