@@ -8,15 +8,20 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: تجهيز المشروع
+      - name: Setup project
         run: |
           cp main.dart /tmp/main.dart
+          cp pubspec.yaml /tmp/pubspec.yaml
           cp google-services.json /tmp/google-services.json || true
-          flutter create --org com.aboudi --project-name whatsapp_aboudi .
+          cp firebbase_options.dart /tmp/firebase_options.dart || cp firebase_options.dart /tmp/firebase_options.dart || true
+          flutter create --org com.aboudi --project-name aboudi_chat .
           cp /tmp/main.dart lib/main.dart
+          cp /tmp/pubspec.yaml pubspec.yaml
           cp /tmp/google-services.json android/app/google-services.json || true
-          flutter pub add firebase_core cloud_firestore firebase_auth shared_preferences
-      - name: بناء التطبيق
+          cp /tmp/firebase_options.dart lib/firebase_options.dart || true
+          sed -i 's/share_plus:.*/share_plus: ^10.0.0/' pubspec.yaml
+          flutter pub get
+      - name: Build APK
         run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
