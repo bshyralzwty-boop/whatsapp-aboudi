@@ -3,14 +3,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint('Firebase error: $e');
-  }
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const AboudiApp());
 }
 
@@ -47,7 +46,7 @@ class _BootScreenState extends State<BootScreen> {
   Future<void> _boot() async {
     final prefs = await SharedPreferences.getInstance();
     final name = prefs.getString('name') ?? '';
-    await Future.delayed(const Duration(milliseconds: 500));
+    await Future.delayed(const Duration(milliseconds: 2500));
     if (!mounted) return;
     if (name.isNotEmpty) {
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => Home(name: name)));
@@ -66,6 +65,12 @@ class _BootScreenState extends State<BootScreen> {
             Icon(Icons.chat, size: 90, color: Color(0xFF25D366)),
             SizedBox(height: 15),
             Text('واتساب عبودي 👑', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
+            SizedBox(height: 10),
+            Text(
+              'المهندس عبد الفتاح\nالملقب بـ بيرم',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, color: Color(0xFFFFD700), fontWeight: FontWeight.bold, height: 1.5),
+            ),
             SizedBox(height: 20),
             CircularProgressIndicator(color: Color(0xFF25D366)),
           ],
@@ -123,6 +128,12 @@ class _LoginState extends State<Login> {
               const Icon(Icons.chat, size: 80, color: Color(0xFF25D366)),
               const SizedBox(height: 15),
               const Text('واتساب عبودي 👑', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              const Text(
+                'المهندس عبد الفتاح الملقب بـ بيرم',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: Color(0xFFFFD700), fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 10),
               const Text('🎁 هدية: 100 نقطة مجاناً', style: TextStyle(color: Color(0xFFFFD700))),
               const SizedBox(height: 25),
