@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
@@ -38,7 +38,7 @@ jobs:
           files += glob.glob(home + "/.pub-cache/hosted/**/android/build.gradle.kts", recursive=True)
           for f in files:
               t = open(f, encoding="utf-8", errors="ignore").read()
-              t = re.sub(r"compileSdk(Version)?\s*=?\s*\d+", "compileSdk = 35", t)
+              t = re.sub(r"compileSdk(Version)?\s*=?\s*\d+", "compileSdk = 36", t)
               t = re.sub(r"minSdk(Version)?\s*=?\s*\d+", "minSdk = 23", t)
               if "namespace" not in t:
                   mpath = os.path.join(os.path.dirname(f), "src/main/AndroidManifest.xml")
@@ -53,13 +53,12 @@ jobs:
           print("Patched", len(files), "libraries")
           app = "temp_app/android/app/build.gradle.kts"
           t = open(app, encoding="utf-8").read()
-          t = re.sub(r"compileSdk = .*", "compileSdk = 35", t)
           t = re.sub(r"minSdk = .*", "minSdk = 23", t)
           if "Desugaring" not in t:
               t = t.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
               t += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n}\n'
           open(app, "w", encoding="utf-8").write(t)
-          print("App set to SDK 35")
+          print("Desugaring enabled")
           PY
 
       - name: Build APK
