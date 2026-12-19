@@ -33,13 +33,14 @@ jobs:
           cp /tmp/main.dart main.dart
           cp /tmp/google-services.json android/app/google-services.json || true
           cp /tmp/google-services.json google-services.json || true
-          sed -i 's/gradle-.*-all.zip/gradle-8.5-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's/gradle-.*-all.zip/gradle-8.5-all.zip/' android/gradle/wrapper/gradle-wrapper.properties || true
           # الحل الجذري لـ minSdk - فايربيس يبغى 23
-          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts
-          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle
-          sed -i 's/minSdk flutter.minSdkVersion/minSdk 23/' android/app/build.gradle.kts
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle || true
+          sed -i 's/minSdk flutter.minSdkVersion/minSdk 23/' android/app/build.gradle.kts || true
+          sed -i 's/flutter.minSdkVersion/23/g' android/app/build.gradle* || true
           grep -n "minSdk" android/app/build.gradle.kts || grep -n "minSdk" android/app/build.gradle || true
-          cat android/gradle/wrapper/gradle-wrapper.properties
+          cat android/gradle/wrapper/gradle-wrapper.properties || true
           flutter clean
           flutter pub get
 
