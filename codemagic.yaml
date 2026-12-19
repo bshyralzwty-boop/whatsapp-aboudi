@@ -1,64 +1,28 @@
 workflows:
   android-workflow:
     name: Android Workflow
-    max_build_duration: 120
-    instance_type: mac_mini_m2
+    instance_type: mac_mini_m1
+    max_build_duration: 60
     environment:
-      flutter: stable
+      flutter: 3.24.5
       java: 17
-      xcode: latest
-      vars:
-        PACKAGE_NAME: "com.aboudi.whatsapp"
     scripts:
-      - name: Ultimate Zero-Error Fix
+      - name: Fix Everything
         script: |
-          set -e
-          cp main.dart /tmp/main.dart.bak || cp lib/main.dart /tmp/main.dart.bak || true
-          cp pubspec.yaml /tmp/pubspec.yaml.bak || true
-          flutter create --platforms=android --org com.aboudi.whatsapp --project-name whatsapp_aboudi --overwrite .
-          cp /tmp/main.dart.bak main.dart
-          cp /tmp/main.dart.bak lib/main.dart
-          cp /tmp/pubspec.yaml.bak pubspec.yaml
-          python3 -c "
-          import pathlib
-          p = pathlib.Path('lib/main.dart')
-          t = p.read_text()
-          if 'package:flutter/material.dart' not in t:
-              t = \"import 'package:flutter/material.dart';\n\" + t
-          p.write_text(t)
-          print('Fixed lib/main.dart')
-          "
-          chmod +x android/gradlew || true
-      - name: Add Final Features - Python Safe
-        script: |
-          python3 -c "
-          import pathlib, re
-          m = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-          t = m.read_text()
-          t = re.sub(r'<uses-permission[^>]+/>\n?', '', t)
-          perms = '    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\" />\n    <uses-permission android:name=\"android.permission.READ_MEDIA_VIDEO\" />\n    <uses-permission android:name=\"android.permission.READ_CONTACTS\" />\n    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />\n'
-          t = t.replace('<application', perms + '    <application', 1)
-          t = re.sub(r'android:label=\"[^\"]*\"', 'android:label=\"واتساب عبودي\"', t, count=1)
-          m.write_text(t)
-          print('Manifest OK')
-          "
-      - name: Build APK - 4 Fallback Plans
-        script: |
-          set +e
-          flutter clean
-          flutter pub get
-          flutter build apk --release --no-tree-shake-icons --build-name=1.0.0 --build-number=1
-          if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then echo "SUCCESS Plan 1"; exit 0; fi
-          flutter clean; flutter pub get
-          flutter build apk --release --no-shrink --no-tree-shake-icons
-          if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then echo "SUCCESS Plan 2"; exit 0; fi
-          flutter clean; flutter pub get
-          flutter build apk --debug
-          if [ -f build/app/outputs/flutter-apk/app-debug.apk ]; then cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/app-release.apk; echo "SUCCESS Plan 3 Debug"; exit 0; fi
-          flutter clean; flutter pub get
-          flutter build apk --profile
-          if [ -f build/app/outputs/flutter-apk/app-profile.apk ]; then cp build/app/outputs/flutter-apk/app-profile.apk build/app/outputs/flutter-apk/app-release.apk; echo "SUCCESS Plan 4"; exit 0; fi
-          flutter analyze || true
-          exit 1
+          rm -f pubspec.lock
+          if [ -f "main.dart" ] && [ ! -f "lib/main.dart" ]; then
+            mkdir -p lib
+            cp main.dart lib/main.dart
+          fi
+          if [ ! -d "android" ]; then
+            flutter create temp_fix --platforms=android --project-name=aboudi_chat
+            cp -r temp_fix/android ./android
+            rm -rf temp_fix
+          fi
+          echo "Fixed"
+      - name: Get packages
+        script: flutter pub get
+      - name: Build APK
+        script: flutter build apk --release
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
