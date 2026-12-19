@@ -5,18 +5,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:record/record.dart';
-import 'package:audioplayers/audioplayers.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-final FlutterLocalNotificationsPlugin notif = FlutterLocalNotificationsPlugin();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,24 +26,6 @@ void main() async {
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
-  try {
-    await FirebaseMessaging.instance.requestPermission();
-    await notif.initialize(
-      const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      ),
-    );
-    FirebaseMessaging.onMessage.listen((m) {
-      notif.show(
-        0,
-        m.notification?.title ?? 'واتساب عبودي',
-        m.notification?.body ?? '',
-        const NotificationDetails(
-          android: AndroidNotificationDetails('chat', 'chat'),
-        ),
-      );
-    });
-  } catch (_) {}
   runApp(const AboudiApp());
 }
 
@@ -64,7 +39,6 @@ String fmtTime(dynamic t) {
       final d = t.toDate();
       return '${d.day}/${d.month}/${d.year}  ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
     }
-    if (t is String && t.isNotEmpty) return t;
   } catch (_) {}
   return 'جاري الإرسال...';
 }
@@ -87,7 +61,6 @@ Widget avatar(String name, dynamic photo, {double r = 22}) {
       height: r * 2,
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => fallback,
-      loadingBuilder: (c, child, p) => p == null ? child : fallback,
     ),
   );
 }
@@ -140,7 +113,7 @@ class _BootScreenState extends State<BootScreen> {
     final p = await SharedPreferences.getInstance();
     final name = p.getString('name') ?? '';
     final pin = p.getString('pin') ?? '';
-    await Future.delayed(const Duration(milliseconds: 1500));
+    await Future.delayed(const Duration(milliseconds: 1200));
     if (!mounted) return;
     if (pin.isNotEmpty && name.isNotEmpty) {
       Navigator.pushReplacement(
@@ -326,11 +299,6 @@ class _LoginState extends State<Login> {
                   color: gold,
                   fontWeight: FontWeight.bold,
                 ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                '🎁 هدية: 100 نقطة مجاناً',
-                style: TextStyle(color: gold),
               ),
               const SizedBox(height: 25),
               TextField(
@@ -565,7 +533,6 @@ class PrivacyPage extends StatefulWidget {
 class _PrivacyPageState extends State<PrivacyPage> {
   bool ghost = false;
   bool hideOnline = false;
-  bool hideRead = false;
 
   @override
   void initState() {
@@ -579,7 +546,6 @@ class _PrivacyPageState extends State<PrivacyPage> {
     setState(() {
       ghost = p.getBool('ghost') ?? false;
       hideOnline = p.getBool('hideOnline') ?? false;
-      hideRead = p.getBool('hideRead') ?? false;
     });
   }
 
@@ -587,14 +553,12 @@ class _PrivacyPageState extends State<PrivacyPage> {
     final p = await SharedPreferences.getInstance();
     await p.setBool('ghost', ghost);
     await p.setBool('hideOnline', hideOnline);
-    await p.setBool('hideRead', hideRead);
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid != null) {
       await FirebaseFirestore.instance.collection('users').doc(uid).set(
         {
           'ghost': ghost,
           'hideOnline': hideOnline,
-          'hideRead': hideRead,
           'online': !ghost && !hideOnline,
         },
         SetOptions(merge: true),
@@ -624,15 +588,6 @@ class _PrivacyPageState extends State<PrivacyPage> {
             activeColor: green,
             onChanged: (v) {
               setState(() => hideOnline = v);
-              _save();
-            },
-          ),
-          SwitchListTile(
-            title: const Text('إخفاء علامة القراءة الزرقاء'),
-            value: hideRead,
-            activeColor: green,
-            onChanged: (v) {
-              setState(() => hideRead = v);
               _save();
             },
           ),
@@ -801,7 +756,7 @@ class _ChatsTabState extends State<ChatsTab> {
                           ? 'محظور 🚫'
                           : online
                               ? 'متصل الآن 🟢'
-                              : 'آخر ظهور ${fmtTime(u['time'])}${(u['bio'] ?? '').toString().isNotEmpty ? '\n${u['bio']}' : ''}',
+                              : 'آخر ظهور ${fmtTime(u['time'])}',
                     ),
                     trailing: IconButton(
                       icon: Icon(
@@ -811,14 +766,7 @@ class _ChatsTabState extends State<ChatsTab> {
                       onPressed: () => _toggleBlock(list[i].id, name),
                     ),
                     onTap: () {
-                      if (isBlocked) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('فك الحظر أولاً'),
-                          ),
-                        );
-                        return;
-                      }
+                      if (isBlocked) return;
                       final ids = [myUid, list[i].id]..sort();
                       Navigator.push(
                         context,
@@ -957,35 +905,6 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   final _ctrl = TextEditingController();
   String replyTo = '';
-  final _recorder = AudioRecorder();
-  bool _recording = false;
-  final _player = AudioPlayer();
-  String _playing = '';
-  String _searchInChat = '';
-  bool _showSearch = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _markRead();
-  }
-
-  Future<void> _markRead() async {
-    try {
-      final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
-      final q = await FirebaseFirestore.instance
-          .collection('chats')
-          .doc(widget.chatId)
-          .collection('messages')
-          .get();
-      for (final d in q.docs) {
-        final data = d.data();
-        if ((data['fromUid'] ?? '') != myUid && data['read'] != true) {
-          await d.reference.update({'read': true});
-        }
-      }
-    } catch (_) {}
-  }
 
   Future<void> _sendMsg(Map<String, dynamic> extra) async {
     final p = await SharedPreferences.getInstance();
@@ -1007,10 +926,6 @@ class _ChatPageState extends State<ChatPage> {
       ...extra,
     });
     if (mounted) setState(() => replyTo = '');
-    await FirebaseFirestore.instance.collection('chats').doc(widget.chatId).set(
-      {'typing': ''},
-      SetOptions(merge: true),
-    );
   }
 
   Future<void> _sendText() async {
@@ -1067,108 +982,6 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
-  Future<void> _sendLocation() async {
-    await _sendMsg({
-      'type': 'location',
-      'text': '📍 موقعي - إب، اليمن',
-      'lat': 13.9667,
-      'lng': 44.1667,
-    });
-  }
-
-  Future<void> _sendPoll() async {
-    final c1 = TextEditingController();
-    final c2 = TextEditingController();
-    final q = await showDialog<String>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('استطلاع 📊'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: c1,
-              decoration: const InputDecoration(hintText: 'السؤال'),
-            ),
-            TextField(
-              controller: c2,
-              decoration: const InputDecoration(
-                hintText: 'الخيارات مفصولة بفاصلة',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, '${c1.text}|||${c2.text}'),
-            child: const Text('نشر'),
-          ),
-        ],
-      ),
-    );
-    if (q == null || !q.contains('|||')) return;
-    final parts = q.split('|||');
-    await _sendMsg({
-      'type': 'poll',
-      'text': parts[0],
-      'options': parts[1].split(','),
-      'votes': {},
-    });
-  }
-
-  Future<void> _toggleRecord() async {
-    try {
-      if (_recording) {
-        final path = await _recorder.stop();
-        setState(() => _recording = false);
-        if (path != null) {
-          final url = await uploadFile(
-            path,
-            'chat_voice',
-            '${DateTime.now().millisecondsSinceEpoch}.m4a',
-          );
-          await _sendMsg({
-            'type': 'voice',
-            'mediaUrl': url,
-            'text': '🎤 رسالة صوتية',
-          });
-        }
-      } else {
-        if (await _recorder.hasPermission()) {
-          final dir = await getTemporaryDirectory();
-          await _recorder.start(
-            const RecordConfig(encoder: AudioEncoder.aacLc),
-            path:
-                '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a',
-          );
-          setState(() => _recording = true);
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('خطأ التسجيل: $e')),
-        );
-      }
-    }
-  }
-
-  Future<void> _togglePlay(String url) async {
-    try {
-      if (_playing == url) {
-        await _player.stop();
-        setState(() => _playing = '');
-      } else {
-        await _player.play(UrlSource(url));
-        setState(() => _playing = url);
-      }
-    } catch (_) {}
-  }
-
   Future<void> _editMsg(
     QueryDocumentSnapshot doc,
     Map<String, dynamic> m,
@@ -1192,16 +1005,7 @@ class _ChatPageState extends State<ChatPage> {
       ),
     );
     if (t != null && t.isNotEmpty) {
-      await doc.reference.update({
-        'text': t,
-        'edited': true,
-        'editedTime': FieldValue.serverTimestamp(),
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم تعديل الرسالة ✅')),
-        );
-      }
+      await doc.reference.update({'text': t, 'edited': true});
     }
   }
 
@@ -1217,7 +1021,7 @@ class _ChatPageState extends State<ChatPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Wrap(
-              children: ['❤️', '😂', '👍', '🔥', '😮', '😢'].map((e) {
+              children: ['❤️', '😂', '👍', '🔥'].map((e) {
                 return IconButton(
                   icon: Text(e, style: const TextStyle(fontSize: 26)),
                   onPressed: () async {
@@ -1306,44 +1110,10 @@ class _ChatPageState extends State<ChatPage> {
           children: [
             avatar(widget.chatName, widget.chatPhoto, r: 18),
             const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.chatName),
-                  StreamBuilder<DocumentSnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('chats')
-                        .doc(widget.chatId)
-                        .snapshots(),
-                    builder: (c, s) {
-                      final t =
-                          (s.data?.data() as Map<String, dynamic>?)?['typing'] ??
-                              '';
-                      return Text(
-                        t.toString().isEmpty
-                            ? 'اضغط مطولاً للتعديل والخيارات'
-                            : t.toString(),
-                        style: const TextStyle(fontSize: 11, color: green),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
+            Expanded(child: Text(widget.chatName)),
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () => setState(() => _showSearch = !_showSearch),
-          ),
-          IconButton(
-            icon: const Icon(Icons.call),
-            onPressed: () async {
-              await launchUrl(Uri.parse('tel:'));
-            },
-          ),
           IconButton(
             icon: const Icon(Icons.videocam),
             onPressed: () async {
@@ -1354,23 +1124,6 @@ class _ChatPageState extends State<ChatPage> {
       ),
       body: Column(
         children: [
-          if (_showSearch)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: TextField(
-                onChanged: (v) =>
-                    setState(() => _searchInChat = v.toLowerCase()),
-                decoration: InputDecoration(
-                  hintText: 'بحث داخل الدردشة...',
-                  filled: true,
-                  fillColor: panel,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance
@@ -1384,15 +1137,7 @@ class _ChatPageState extends State<ChatPage> {
                 if (!snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                var docs = snap.data!.docs;
-                if (_searchInChat.isNotEmpty) {
-                  docs = docs.where((d) {
-                    final txt = ((d.data() as Map<String, dynamic>)['text'] ?? '')
-                        .toString()
-                        .toLowerCase();
-                    return txt.contains(_searchInChat);
-                  }).toList();
-                }
+                final docs = snap.data!.docs;
                 if (docs.isEmpty) {
                   return const Center(child: Text('ارسل أول رسالة 👋'));
                 }
@@ -1406,10 +1151,6 @@ class _ChatPageState extends State<ChatPage> {
                     final reacts = Map<String, dynamic>.from(
                       m['reactions'] is Map ? m['reactions'] : {},
                     );
-                    final isRead = m['read'] == true;
-                    final options = (m['options'] is List)
-                        ? (m['options'] as List)
-                        : <dynamic>[];
                     return Align(
                       alignment:
                           isMe ? Alignment.centerLeft : Alignment.centerRight,
@@ -1476,23 +1217,6 @@ class _ChatPageState extends State<ChatPage> {
                                     ),
                                   ),
                                 ),
-                              if (type == 'voice')
-                                Row(
-                                  children: [
-                                    IconButton(
-                                      icon: Icon(
-                                        _playing == (m['mediaUrl'] ?? '')
-                                            ? Icons.pause
-                                            : Icons.play_arrow,
-                                        color: gold,
-                                      ),
-                                      onPressed: () => _togglePlay(
-                                        (m['mediaUrl'] ?? '').toString(),
-                                      ),
-                                    ),
-                                    const Text('رسالة صوتية 🎤'),
-                                  ],
-                                ),
                               if (type == 'file')
                                 ListTile(
                                   dense: true,
@@ -1515,53 +1239,6 @@ class _ChatPageState extends State<ChatPage> {
                                     }
                                   },
                                 ),
-                              if (type == 'location')
-                                ListTile(
-                                  dense: true,
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(
-                                    Icons.location_on,
-                                    color: Colors.red,
-                                  ),
-                                  title: Text((m['text'] ?? '').toString()),
-                                  onTap: () async {
-                                    await launchUrl(
-                                      Uri.parse(
-                                        'https://www.google.com/maps/search/?api=1&query=${m['lat']},${m['lng']}',
-                                      ),
-                                      mode: LaunchMode.externalApplication,
-                                    );
-                                  },
-                                ),
-                              if (type == 'poll')
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '📊 ${(m['text'] ?? '').toString()}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    for (final o in options)
-                                      ListTile(
-                                        dense: true,
-                                        contentPadding: EdgeInsets.zero,
-                                        title: Text(
-                                          '$o  (${(m['votes'] is Map ? m['votes'] as Map : {}).values.where((v) => v == o).length} صوت)',
-                                        ),
-                                        onTap: () async {
-                                          final v2 = Map<String, dynamic>.from(
-                                            m['votes'] is Map ? m['votes'] : {},
-                                          );
-                                          v2[myUid] = o;
-                                          await docs[i].reference.update(
-                                            {'votes': v2},
-                                          );
-                                        },
-                                      ),
-                                  ],
-                                ),
                               if (type == 'text')
                                 Text((m['text'] ?? '').toString()),
                               if (reacts.isNotEmpty)
@@ -1570,7 +1247,7 @@ class _ChatPageState extends State<ChatPage> {
                                   style: const TextStyle(fontSize: 14),
                                 ),
                               Text(
-                                '${fmtTime(m['time'])}${m['edited'] == true ? ' • معدلة ✏️' : ''}${isMe ? (isRead ? '  ✓✓' : '  ✓') : ''}',
+                                '${fmtTime(m['time'])}${m['edited'] == true ? ' • معدلة ✏️' : ''}${isMe ? '  ✓✓' : ''}',
                                 style: const TextStyle(
                                   fontSize: 10,
                                   color: Colors.white60,
@@ -1597,18 +1274,6 @@ class _ChatPageState extends State<ChatPage> {
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() => replyTo = ''),
                   ),
-                ],
-              ),
-            ),
-          if (_recording)
-            Container(
-              color: Colors.red.withOpacity(0.2),
-              padding: const EdgeInsets.all(8),
-              child: const Row(
-                children: [
-                  Icon(Icons.mic, color: Colors.red),
-                  SizedBox(width: 8),
-                  Text('جارٍ التسجيل... اضغط الميكروفون للإيقاف والإرسال'),
                 ],
               ),
             ),
@@ -1654,22 +1319,6 @@ class _ChatPageState extends State<ChatPage> {
                               _sendFile();
                             },
                           ),
-                          ListTile(
-                            leading: const Icon(Icons.location_on),
-                            title: const Text('موقعي 📍'),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _sendLocation();
-                            },
-                          ),
-                          ListTile(
-                            leading: const Icon(Icons.poll),
-                            title: const Text('استطلاع 📊'),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _sendPoll();
-                            },
-                          ),
                         ],
                       ),
                     ),
@@ -1678,21 +1327,6 @@ class _ChatPageState extends State<ChatPage> {
                 Expanded(
                   child: TextField(
                     controller: _ctrl,
-                    onChanged: (v) async {
-                      try {
-                        await FirebaseFirestore.instance
-                            .collection('chats')
-                            .doc(widget.chatId)
-                            .set(
-                          {
-                            'typing': v.isEmpty
-                                ? ''
-                                : '${widget.myName} يكتب الآن... ✍️',
-                          },
-                          SetOptions(merge: true),
-                        );
-                      } catch (_) {}
-                    },
                     decoration: InputDecoration(
                       hintText: 'اكتب رسالتك... اضغط مطولاً للتعديل',
                       filled: true,
@@ -1703,13 +1337,6 @@ class _ChatPageState extends State<ChatPage> {
                       ),
                     ),
                   ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    _recording ? Icons.stop : Icons.mic,
-                    color: _recording ? Colors.red : green,
-                  ),
-                  onPressed: _toggleRecord,
                 ),
                 IconButton(
                   icon: const Icon(Icons.send, color: green),
@@ -1802,19 +1429,6 @@ class CommunityPage extends StatelessWidget {
                         (n['text'] ?? '').toString(),
                         style: const TextStyle(color: Colors.white70),
                       ),
-                      if ((n['mediaUrl'] ?? '').toString().isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              (n['mediaUrl'] ?? '').toString(),
-                              height: 180,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const SizedBox(),
-                            ),
-                          ),
-                        ),
                       Text(
                         fmtTime(n['time']),
                         style: const TextStyle(
