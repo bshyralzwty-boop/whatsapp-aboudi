@@ -17,11 +17,14 @@ jobs:
 
       - name: Fix Everything
         run: |
+          cp pubspec.yaml /tmp/pubspec.yaml
+          cp main.dart /tmp/main.dart
           rm -f pubspec.lock
-          flutter create .
-          cp main.dart lib/main.dart
+          flutter create . --project-name aboudi_chat --org com.aboudi.chat
+          cp /tmp/pubspec.yaml pubspec.yaml
+          cp /tmp/main.dart lib/main.dart
+          cp /tmp/main.dart main.dart
           flutter pub get
-          flutter analyze || true
 
       - name: Build APK
         run: flutter build apk --release
