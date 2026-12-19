@@ -101,7 +101,6 @@ Future<void> showAccountsSheet(BuildContext context) async {
     },
   );
 }
-
 class AboudiApp extends StatelessWidget{ const AboudiApp({super.key}); @override Widget build(BuildContext context){ return MaterialApp(debugShowCheckedModeBanner:false, title:tr('app'), theme:ThemeData(brightness:Brightness.dark, primaryColor: waDarkGreen, scaffoldBackgroundColor: waBg, colorScheme: const ColorScheme.dark(primary: green, secondary: waTeal), appBarTheme:const AppBarTheme(backgroundColor: waDarkGreen, foregroundColor: Colors.white, elevation: 0, titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)), floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: green, foregroundColor: Colors.white), elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)))), tabBarTheme: const TabBarTheme(labelColor: Colors.white, unselectedLabelColor: Colors.white70, indicatorColor: Colors.white, indicatorSize: TabBarIndicatorSize.tab)), home:const BootScreen()); } }
 class BootScreen extends StatefulWidget{ const BootScreen({super.key}); @override State<BootScreen> createState()=>_BootScreenState(); }
 class _BootScreenState extends State<BootScreen>{ @override void initState(){ super.initState(); _boot(); } Future<void> _boot() async { final p=await SharedPreferences.getInstance(); final name=p.getString('name') ?? ''; final pin=p.getString('pin') ?? ''; await Future.delayed(const Duration(milliseconds:1200)); if(!mounted) return; if(pin.isNotEmpty && name.isNotEmpty){ Navigator.pushReplacement(context, MaterialPageRoute(builder:(_)=>LockScreen(name:name))); } else if(name.isNotEmpty){ Navigator.pushReplacement(context, MaterialPageRoute(builder:(_)=>Home(name:name))); } else { Navigator.pushReplacement(context, MaterialPageRoute(builder:(_)=>const Login())); } } @override Widget build(BuildContext context)=>Scaffold(backgroundColor: waDarkGreen, body:Center(child:Column(mainAxisAlignment:MainAxisAlignment.center, children:[Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), shape: BoxShape.circle), child: const Icon(Icons.chat, size:90, color:Colors.white)), const SizedBox(height:15), Text(tr('app'), style:const TextStyle(fontSize:32, fontWeight:FontWeight.bold, color: Colors.white)), const SizedBox(height:10), Text(tr('engineer'), textAlign:TextAlign.center, style:const TextStyle(fontSize:22, color:gold, fontWeight:FontWeight.bold)), const SizedBox(height:20), const CircularProgressIndicator(color:Colors.white)]))); }
@@ -119,7 +118,59 @@ class SecurityPage extends StatefulWidget{ const SecurityPage({super.key}); @ove
 class _SecurityPageState extends State<SecurityPage>{ final _pin=TextEditingController(); Future<void> _setPin() async { final p=await SharedPreferences.getInstance(); await p.setString('pin', _pin.text.trim()); if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(_pin.text.trim().isEmpty ? tr('pinOff') : tr('pinOn')))); } @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(tr('security'))), body:Padding(padding:const EdgeInsets.all(20), child:Column(children:[Text(tr('pinTitle')), const SizedBox(height:16), TextField(controller:_pin, obscureText:true, keyboardType:TextInputType.number, textAlign:TextAlign.center, decoration:InputDecoration(hintText:tr('pinExample'), filled:true, fillColor:panel)), const SizedBox(height:16), ElevatedButton(onPressed:_setPin, style:ElevatedButton.styleFrom(backgroundColor:green), child:Text(tr('save')))]))); }
 class ChatsTab extends StatefulWidget{ final String myName; const ChatsTab({super.key, required this.myName}); @override State<ChatsTab> createState()=>_ChatsTabState(); }
 class _ChatsTabState extends State<ChatsTab>{ String search=''; Set<String> blocked={}; @override void initState(){ super.initState(); _loadBlocked(); } Future<void> _loadBlocked() async { final p=await SharedPreferences.getInstance(); if(!mounted) return; setState(()=>blocked=(p.getStringList('blocked') ?? []).toSet()); } Future<void> _toggleBlock(String uid, String name) async { final p=await SharedPreferences.getInstance(); setState((){ if(blocked.contains(uid)){ blocked.remove(uid); } else { blocked.add(uid); } }); await p.setStringList('blocked', blocked.toList()); if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(blocked.contains(uid) ? '${tr('blockedMsg')} $name 🚫' : '${tr('unblockedMsg')} $name ✅'))); } @override Widget build(BuildContext context)=>Column(children:[Padding(padding:const EdgeInsets.all(10), child:TextField(onChanged:(v)=>setState(()=>search=v.trim().toLowerCase()), decoration:InputDecoration(hintText:tr('search'), filled:true, fillColor:panel, prefixIcon: const Icon(Icons.search, color: Colors.white54), border:OutlineInputBorder(borderRadius:BorderRadius.circular(25), borderSide:BorderSide.none)))), Expanded(child:StreamBuilder<QuerySnapshot>(stream:FirebaseFirestore.instance.collection('users').limit(100).snapshots(), builder:(context, snap){ if(!snap.hasData) return const Center(child:CircularProgressIndicator()); final myUid=curUid; final list=snap.data!.docs.where((d){ final u=d.data() as Map<String, dynamic>; final n=(u['name'] ?? '').toString().toLowerCase(); return d.id!=myUid && u['ghost']!=true && (search.isEmpty || n.contains(search)); }).toList(); if(list.isEmpty) return Center(child:Text(tr('noUsers'))); return ListView.separated(separatorBuilder: (_,__)=> const Divider(height: 1, color: Color(0xFF222D34), indent: 75), itemCount:list.length, itemBuilder:(context, i){ final u=list[i].data() as Map<String, dynamic>; final name=(u['name'] ?? 'مستخدم').toString(); final online=u['online']==true && u['hideOnline']!=true; final isBlocked=blocked.contains(list[i].id); final hideLast=u['hideLastSeen']==true; return ListTile(leading:avatar(name, u['photoUrl']), title:Text(name, style:const TextStyle(fontWeight:FontWeight.bold)), subtitle:Text(isBlocked ? tr('blocked') : online ? tr('online') : hideLast ? '' : '${tr('lastSeen')} ${fmtTime(u['time'])}'), trailing:IconButton(icon:Icon(isBlocked ? Icons.block : Icons.chat, color:isBlocked ? Colors.red : green), onPressed:()=>_toggleBlock(list[i].id, name)), onTap:(){ if(isBlocked) return; final ids=[myUid, list[i].id]..sort(); Navigator.push(context, MaterialPageRoute(builder:(_)=>ChatPage(chatId:'private_${ids[0]}_${ids[1]}', chatName:name, myName:widget.myName, chatPhoto:(u['photoUrl'] ?? '').toString()))); }, onLongPress:()=>_toggleBlock(list[i].id, name)); }); }))]); }
-class GroupsPage extends StatelessWidget{ final String myName; const GroupsPage({super.key, required this.myName}); @override Widget build(BuildContext context)=>Scaffold(floatingActionButton:FloatingActionButton(backgroundColor:green, child:const Icon(Icons.group_add), onPressed:() async { final c=TextEditingController(); final t=await showDialog<String>(context:context, builder:(_)=>AlertDialog(title:Text(tr('newGroup')), content:TextField(controller:c, decoration:InputDecoration(hintText:tr('groupNameHint'))), actions:[TextButton(onPressed:()=>Navigator.pop(context), child:Text(tr('cancel'))), ElevatedButton(onPressed:()=>Navigator.pop(context, c.text.trim()), child:Text(tr('create')))])); if(t!=null && t.isNotEmpty) await FirebaseFirestore.instance.collection('groups').add({'name':t, 'owner':myName, 'time':FieldValue.serverTimestamp()}); }), body:StreamBuilder<QuerySnapshot>(stream:FirebaseFirestore.instance.collection('groups').orderBy('time', descending:true).limit(30).snapshots(), builder:(context, snap){ if(!snap.hasData) return const Center(child:CircularProgressIndicator()); final docs=snap.data!.docs; if(docs.isEmpty) return Center(child:Text(tr('noGroups'))); return ListView.builder(itemCount:docs.length, itemBuilder:(context, i){ final g=docs[i].data() as Map<String, dynamic>; final name=(g['name'] ?? 'مجموعة').toString(); return ListTile(leading:const CircleAvatar(backgroundColor:green, child:Icon(Icons.group, color:Colors.white)), title:Text(name, style:const TextStyle(fontWeight:FontWeight.bold)), subtitle:Text('${tr('createdBy')} ${(g['owner'] ?? '').toString()}\n${fmtTime(g['time'])}'), onTap:()=>Navigator.push(context, MaterialPageRoute(builder:(_)=>ChatPage(chatId:'group_${docs[i].id}', chatName:name, myName:myName, chatPhoto:'')))); }))); }
+
+class GroupsPage extends StatelessWidget {
+  final String myName;
+  const GroupsPage({super.key, required this.myName});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: green,
+        child: const Icon(Icons.group_add),
+        onPressed: () async {
+          final c = TextEditingController();
+          final t = await showDialog<String>(
+            context: context,
+            builder: (_) => AlertDialog(
+              title: Text(tr('newGroup')),
+              content: TextField(controller: c, decoration: InputDecoration(hintText: tr('groupNameHint'))),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('cancel'))),
+                ElevatedButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: Text(tr('create'))),
+              ],
+            ),
+          );
+          if (t != null && t.isNotEmpty) {
+            await FirebaseFirestore.instance.collection('groups').add({'name': t, 'owner': myName, 'time': FieldValue.serverTimestamp()});
+          }
+        },
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance.collection('groups').orderBy('time', descending: true).limit(30).snapshots(),
+        builder: (context, snap) {
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          final docs = snap.data!.docs;
+          if (docs.isEmpty) return Center(child: Text(tr('noGroups')));
+          return ListView.builder(
+            itemCount: docs.length,
+            itemBuilder: (context, i) {
+              final g = docs[i].data() as Map<String, dynamic>;
+              final name = (g['name'] ?? 'مجموعة').toString();
+              return ListTile(
+                leading: const CircleAvatar(backgroundColor: green, child: Icon(Icons.group, color: Colors.white)),
+                title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text('${tr('createdBy')} ${(g['owner'] ?? '').toString()}\n${fmtTime(g['time'])}'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(chatId: 'group_${docs[i].id}', chatName: name, myName: myName, chatPhoto: ''))),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
 class ChatPage extends StatefulWidget{ final String chatId, chatName, myName, chatPhoto; const ChatPage({super.key, required this.chatId, required this.chatName, required this.myName, this.chatPhoto=''}); @override State<ChatPage> createState()=>_ChatPageState(); }
 class _ChatPageState extends State<ChatPage> {
   final _ctrl = TextEditingController();
@@ -250,5 +301,164 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 }
-class CommunityPage extends StatelessWidget{ final String myName; const CommunityPage({super.key, required this.myName}); @override Widget build(BuildContext context)=>Scaffold(floatingActionButton:FloatingActionButton(backgroundColor:green, child:const Icon(Icons.edit), onPressed:() async { final c=TextEditingController(); final t=await showDialog<String>(context:context, builder:(_)=>AlertDialog(title:Text(tr('newPost')), content:TextField(controller:c, maxLines:3), actions:[TextButton(onPressed:()=>Navigator.pop(context), child:Text(tr('cancel'))), ElevatedButton(onPressed:()=>Navigator.pop(context, c.text.trim()), child:Text(tr('publish')))])); if(t!=null && t.isNotEmpty){ await FirebaseFirestore.instance.collection('community').add({'from':myName, 'photoUrl':curPhoto, 'text':t, 'mediaUrl':'', 'likes':0, 'time':FieldValue.serverTimestamp()}); } }), body:StreamBuilder<QuerySnapshot>(stream:FirebaseFirestore.instance.collection('community').orderBy('time', descending:true).limit(30).snapshots(), builder:(context, snap){ if(!snap.hasData) return const Center(child:CircularProgressIndicator()); final docs=snap.data!.docs; if(docs.isEmpty) return Center(child:Text(tr('emptyCommunity'))); return ListView.builder(itemCount:docs.length, itemBuilder:(context, i){ final n=docs[i].data() as Map<String, dynamic>; return Card(color:panel, margin:const EdgeInsets.all(10), child:ListTile(leading:avatar((n['from'] ?? '').toString(), n['photoUrl']), title:Text((n['from'] ?? '').toString(), style:const TextStyle(fontWeight:FontWeight.bold)), subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start, children:[Text((n['text'] ?? '').toString(), style:const TextStyle(color:Colors.white70)), Row(children:[IconButton(icon:const Icon(Icons.favorite, color:Colors.red, size:18), onPressed:()=>docs[i].reference.update({'likes':((n['likes'] ?? 0) as int)+1})), Text('${n['likes'] ?? 0}'), const SizedBox(width:8), Text(fmtTime(n['time']), style:const TextStyle(fontSize:11, color:Colors.white54))])))); }); })); }
-class StatusPage extends StatelessWidget{ final String myName; const StatusPage({super.key, required this.myName}); @override Widget build(BuildContext context)=>Scaffold(floatingActionButton:FloatingActionButton(backgroundColor:green, child:const Icon(Icons.add_a_photo), onPressed:() async { try{ final picked=await ImagePicker().pickImage(source:ImageSource.gallery, imageQuality:70); String media=''; if(picked!=null) media=await uploadFile(picked.path, 'status_images', '${DateTime.now().millisecondsSinceEpoch}.jpg'); final c=TextEditingController(); final t=await showDialog<String>(context:context, builder:(_)=>AlertDialog(title:Text(tr('newStatus')), content:TextField(controller:c, maxLines:2, decoration:InputDecoration(hintText:tr('statusHint'))), actions:[TextButton(onPressed:()=>Navigator.pop(context), child:Text(tr('cancel'))), ElevatedButton(onPressed:()=>Navigator.pop(context, c.text.trim()), child:Text(tr('publish')))])); if(t!=null && (t.isNotEmpty || media.isNotEmpty)){ await FirebaseFirestore.instance.collection('statuses').add({'from':myName, 'photoUrl':curPhoto, 'text':t, 'mediaUrl':media, 'time':FieldValue.serverTimestamp()}); } }catch(e){ if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${tr('err')}$e'))); } }), body:StreamBuilder<QuerySnapshot>(stream:FirebaseFirestore.instance.collection('statuses').orderBy('time', descending:true).limit(30).snapshots(), builder:(context, snap){ if(!snap.hasData) return const Center(child:CircularProgressIndicator()); final now=DateTime.now(); final docs=snap.data!.docs.where((d){ final n=d.data() as Map<String, dynamic>; final t=n['time']; if(t is Timestamp){ return now.difference(t.toDate()).inHours < 24; } return true; }).toList(); if(docs.isEmpty) return Center(child:Text(tr('noStatus'))); return ListView.builder(itemCount:docs.length, itemBuilder:(context, i){ final n=docs[i].data() as Map<String, dynamic>; final from=(n['from'] ?? '').toString(); return ListTile(leading:avatar(from, n['photoUrl']), title:Text(from, style:const TextStyle(fontWeight:FontWeight.bold)), subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start, children:[Text((n['text'] ?? '').toString()), if((n['mediaUrl'] ?? '').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:6), child:ClipRRect(borderRadius:BorderRadius.circular(8), child:Image.network((n['mediaUrl'] ?? '').toString(), height:140, fit:BoxFit.cover, errorBuilder:(_,__,___)=>const SizedBox()))), Text(fmtTime(n['time']), style:const TextStyle(fontSize:11, color:Colors.white54))])); }); })); }
+
+class CommunityPage extends StatelessWidget {
+  final String myName;
+  const CommunityPage({super.key, required this.myName});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: green,
+        child: const Icon(Icons.edit),
+        onPressed: () async {
+          final c = TextEditingController();
+          final t = await showDialog<String>(
+            context: context,
+            builder: (_) => AlertDialog(
+              title: Text(tr('newPost')),
+              content: TextField(controller: c, maxLines: 3),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('cancel'))),
+                ElevatedButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: Text(tr('publish'))),
+              ],
+            ),
+          );
+          if (t != null && t.isNotEmpty) {
+            await FirebaseFirestore.instance.collection('community').add({
+              'from': myName,
+              'photoUrl': curPhoto,
+              'text': t,
+              'mediaUrl': '',
+              'likes': 0,
+              'time': FieldValue.serverTimestamp(),
+            });
+          }
+        },
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance.collection('community').orderBy('time', descending: true).limit(30).snapshots(),
+        builder: (context, snap) {
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          final docs = snap.data!.docs;
+          if (docs.isEmpty) return Center(child: Text(tr('emptyCommunity')));
+          return ListView.builder(
+            itemCount: docs.length,
+            itemBuilder: (context, i) {
+              final n = docs[i].data() as Map<String, dynamic>;
+              return Card(
+                color: panel,
+                margin: const EdgeInsets.all(10),
+                child: ListTile(
+                  leading: avatar((n['from'] ?? '').toString(), n['photoUrl']),
+                  title: Text((n['from'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text((n['text'] ?? '').toString(), style: const TextStyle(color: Colors.white70)),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.favorite, color: Colors.red, size: 18),
+                            onPressed: () => docs[i].reference.update({'likes': ((n['likes'] ?? 0) as int) + 1}),
+                          ),
+                          Text('${n['likes'] ?? 0}'),
+                          const SizedBox(width: 8),
+                          Text(fmtTime(n['time']), style: const TextStyle(fontSize: 11, color: Colors.white54)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class StatusPage extends StatelessWidget {
+  final String myName;
+  const StatusPage({super.key, required this.myName});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: green,
+        child: const Icon(Icons.add_a_photo),
+        onPressed: () async {
+          try {
+            final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70);
+            String media = '';
+            if (picked != null) media = await uploadFile(picked.path, 'status_images', '${DateTime.now().millisecondsSinceEpoch}.jpg');
+            final c = TextEditingController();
+            final t = await showDialog<String>(
+              context: context,
+              builder: (_) => AlertDialog(
+                title: Text(tr('newStatus')),
+                content: TextField(controller: c, maxLines: 2, decoration: InputDecoration(hintText: tr('statusHint'))),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('cancel'))),
+                  ElevatedButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: Text(tr('publish'))),
+                ],
+              ),
+            );
+            if (t != null && (t.isNotEmpty || media.isNotEmpty)) {
+              await FirebaseFirestore.instance.collection('statuses').add({
+                'from': myName,
+                'photoUrl': curPhoto,
+                'text': t,
+                'mediaUrl': media,
+                'time': FieldValue.serverTimestamp(),
+              });
+            }
+          } catch (e) {
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${tr('err')}$e')));
+          }
+        },
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance.collection('statuses').orderBy('time', descending: true).limit(30).snapshots(),
+        builder: (context, snap) {
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          final now = DateTime.now();
+          final docs = snap.data!.docs.where((d) {
+            final n = d.data() as Map<String, dynamic>;
+            final t = n['time'];
+            if (t is Timestamp) return now.difference(t.toDate()).inHours < 24;
+            return true;
+          }).toList();
+          if (docs.isEmpty) return Center(child: Text(tr('noStatus')));
+          return ListView.builder(
+            itemCount: docs.length,
+            itemBuilder: (context, i) {
+              final n = docs[i].data() as Map<String, dynamic>;
+              final from = (n['from'] ?? '').toString();
+              return ListTile(
+                leading: avatar(from, n['photoUrl']),
+                title: Text(from, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text((n['text'] ?? '').toString()),
+                    if ((n['mediaUrl'] ?? '').toString().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network((n['mediaUrl'] ?? '').toString(), height: 140, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+                        ),
+                      ),
+                    Text(fmtTime(n['time']), style: const TextStyle(fontSize: 11, color: Colors.white54)),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
