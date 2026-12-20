@@ -16,6 +16,7 @@ dependencies:
   shared_preferences: ^2.5.0
   http: ^1.7.0
   flutter_webrtc: ^0.9.48
+  cached_network_image: ^3.3.1
 
 flutter:
   uses-material-design: true
