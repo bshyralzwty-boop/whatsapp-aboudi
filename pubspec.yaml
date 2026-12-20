@@ -2,8 +2,11 @@ name: aboudi_chat
 description: واتساب عبودي - المهندس عبد الفتاح الزوطي
 publish_to: 'none'
 version: 2.0.3+4
+
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
 dependencies:
   flutter:
     sdk: flutter
@@ -15,5 +18,9 @@ dependencies:
   http: ^1.7.0
   flutter_webrtc: ^0.9.48
   cached_network_image: ^3.3.1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
 flutter:
   uses-material-design: true
