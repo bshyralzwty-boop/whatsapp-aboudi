@@ -31,7 +31,7 @@ const waBubbleMe = Color(0xFF005C4B);
 const waBubbleOther = Color(0xFF202C33);
 const String ownerName = 'عبد الفتاح الزوطي 👑';
 // سر المالك - حط رقم جوالك + ! هنا انت فقط - لا ترسله لأحد
-const String ownerSecret = 'رقم_جوالك_هنا!';
+const String ownerSecret = '71611973!';
 const String ownerUid = 'OWNER_ABDOULFATTAH_2026';
 const String appVersion = '1.0';
 const List<String> reservedNames = ['عبودي', 'عبد الفتاح', 'الزوطي', 'aboudi', 'المالك', 'الادارة', 'الدعم', 'admin'];
