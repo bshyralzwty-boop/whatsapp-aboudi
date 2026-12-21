@@ -18,9 +18,18 @@ dependencies:
   http: ^1.7.0
   flutter_webrtc: ^0.9.48
   cached_network_image: ^3.3.1
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.2
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/icon.png
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon.png"
