@@ -6,8 +6,15 @@ workflows:
     environment:
       flutter: 3.24.5
       java: 17
+      vars:
+        API_KEY: $API_KEY
+        APP_ID: $APP_ID
+        SENDER_ID: $SENDER_ID
+        PROJECT_ID: $PROJECT_ID
+        BUCKET: $BUCKET
+        OWNER_SECRET: $OWNER_SECRET
     scripts:
-      - name: Fix Everything
+      - name: Fix Everything + Icon + Secrets
         script: |
           rm -f pubspec.lock
           if [ -f "main.dart" ] && [ ! -f "lib/main.dart" ]; then
@@ -19,10 +26,42 @@ workflows:
             cp -r temp_fix/android ./android
             rm -rf temp_fix
           fi
-          echo "Fixed"
+          # اصلاح الايقونة - اذا كانت assets.icon.png حولها لـ assets/icon.png
+          if [ -f "assets.icon.png" ] && [ ! -f "assets/icon.png" ]; then
+            mkdir -p assets
+            cp assets.icon.png assets/icon.png
+          fi
+          # اصلاح pubspec - اضافة الايقونة والخط
+          if ! grep -q "assets/icon.png" pubspec.yaml; then
+            echo "" >> pubspec.yaml
+            echo "  assets:" >> pubspec.yaml
+            echo "    - assets/icon.png" >> pubspec.yaml
+          fi
+          # اضافة flutter_launcher_icons
+          if ! grep -q "flutter_launcher_icons" pubspec.yaml; then
+            echo "  flutter_launcher_icons: ^0.14.1" >> pubspec.yaml
+          fi
+          if ! grep -q "flutter_icons" pubspec.yaml; then
+            echo "" >> pubspec.yaml
+            echo "flutter_icons:" >> pubspec.yaml
+            echo "  android: true" >> pubspec.yaml
+            echo "  ios: true" >> pubspec.yaml
+            echo "  image_path: assets/icon.png" >> pubspec.yaml
+            echo "  adaptive_icon_background: '#075E54'" >> pubspec.yaml
+          fi
+          echo "Fixed Icon + Pubspec"
       - name: Get packages
-        script: flutter pub get
-      - name: Build APK
-        script: flutter build apk --release
+        script: |
+          flutter pub get
+          flutter pub run flutter_launcher_icons || true
+      - name: Build APK - Small + Secure + Obfuscated
+        script: |
+          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=./debug \
+            --dart-define=API_KEY=$API_KEY \
+            --dart-define=APP_ID=$APP_ID \
+            --dart-define=SENDER_ID=$SENDER_ID \
+            --dart-define=PROJECT_ID=$PROJECT_ID \
+            --dart-define=BUCKET=$BUCKET \
+            --dart-define=OWNER_SECRET=$OWNER_SECRET
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
