@@ -16,6 +16,7 @@ jobs:
           channel: 'stable'
       - run: flutter clean
       - run: flutter pub get
+      - run: flutter create . --project-name app --org com.example --platforms android
       - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
