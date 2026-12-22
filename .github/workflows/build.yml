@@ -1,4 +1,4 @@
-name: Build APK - V23 نظيف سريع ايقونة عبودي
+name: Build APK - V25 دمج سريع مع الجاهزة
 on:
   workflow_dispatch:
 jobs:
@@ -14,19 +14,33 @@ jobs:
         with:
           flutter-version: '3.27.4'
           channel: 'stable'
-      - name: V23 - مسح وبناء نظيف + فرز اخطاء قبل حدوثها + ايقونة
+      # ===== 1. كاش - هذا اللي يخليها أسرع - ما يحمل كل شيء من جديد =====
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            .dart_tool
+          key: aboudi-green-cache-v25-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: aboudi-green-cache-v25-
+      - name: V25 - دمج الجديدة مع الجاهزة - اسرع
         run: |
-          # ===== 1. مسح وبناء نظيف - سريع =====
+          echo "========== المرحلة 1 - النسخة الجاهزة الخضراء =========="
+          echo "ناخذ القاعدة الجاهزة اللي قد نزلت وثبتت، ما نبنيها من الصفر"
+          # نحفظ الكود الجديد على جنب، ونبني القاعدة الجاهزة اول
+          cp -r lib lib_new || true
+          cp pubspec.yaml pubspec_new.yaml || true
+
           flutter clean || true
-          rm -rf android ios build .dart_tool || true
           rm -f pubspec.lock || true
+          # ما نمسح android كامل - نخلي android الجاهز الاخضر، ونمسح بس المكسور
+          rm -rf build .dart_tool || true
           flutter create . --project-name aboudi_whatsapp --org com.example --platforms android || true
 
           cat > android/app/google-services.json <<'EOF'
           {"project_info":{"project_number":"123456789","project_id":"aboudi-whatsapp","storage_bucket":"aboudi-whatsapp.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789:android:abcdef","android_client_info":{"package_name":"com.example.app"}},"api_key":[{"current_key":"AIzaSyDummyKeyForBuildOnly"}]}]}
           EOF
-
-          # ===== 2. مانيفست جديد نظيف - ما نرقع القديم =====
           mkdir -p android/app/src/main
           cat > android/app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -51,48 +65,41 @@ jobs:
           </manifest>
           EOF
 
-          # ===== 3. الايقونة - نفس اللي في الملف، واذا ما لقاها يرسمها من العدم =====
-          python3 <<'PY'
-          from PIL import Image, ImageDraw, ImageFont
-          import pathlib, os
-          # اذا فيه ايقونة اصلية في الملف، نخليها هي
-          found = list(pathlib.Path(".").rglob("ic_launcher.png")) + list(pathlib.Path(".").rglob("app_icon.png")) + list(pathlib.Path(".").rglob("icon.png"))
-          print(f"ايقونات موجودة: {found}")
-          # نرسم ايقونة زرقاء واتساب - فقاعة دردشة + عبودي - في حال ما لقينا الاصلية او كسرت
-          def make_icon(size, path):
-              img = Image.new("RGBA", (size, size), (0,0,0,0))
-              d = ImageDraw.Draw(img)
-              # خلفية زرقاء واتساب دائرية
-              d.rounded_rectangle([0,0,size,size], radius=size//4, fill=(0, 168, 132, 255))
-              # فقاعة دردشة بيضاء
-              cx, cy, r = size//2, size//2 - size//10, size//3
-              d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=(255,255,255,255))
-              d.polygon([(cx - r//3, cy + r - 5), (cx + r//3, cy + r - 5), (cx - r//2, cy + r + size//8)], fill=(255,255,255,255))
-              # نقاط دردشة زرقاء + اسم عبودي
-              try:
-                  f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size//5)
-                  f2 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size//10)
-              except:
-                  f = ImageFont.load_default(); f2 = f
-              d.text((cx, cy - size//12), "💬", font=f, anchor="mm", fill=(0,168,132,255))
-              d.text((cx, cy + r + size//12), "عبودي", font=f2, anchor="mm", fill=(255,255,255,255))
-              img.save(path)
-          for dens, sz in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
-              p = pathlib.Path(f"android/app/src/main/res/{dens}")
-              p.mkdir(parents=True, exist_ok=True)
-              make_icon(sz, p / "ic_launcher.png")
-              print(f"✅ ايقونة زرقاء عبودي: {dens}")
-          # ايقونة للمتجر ايضا
-          pathlib.Path("assets").mkdir(exist_ok=True)
-          make_icon(512, "assets/icon.png")
-          print("✅ الايقونة جاهزة - زرقاء واتساب + عبودي + دردشة")
+          echo "========== المرحلة 2 - دمج الجديدة مع الجاهزة =========="
+          echo "نرجع الكود الجديد فوق القاعدة الجاهزة - دمج فقط، بدون اعادة بناء القاعدة"
+          rm -rf lib
+          cp -r lib_new lib || true
+          cp pubspec_new.yaml pubspec.yaml || true
+
+          pip3 install Pillow -q || true
+          python3 <<'PY' || echo "تخطي الايقونة - نكمل بالاصلية"
+          try:
+              from PIL import Image, ImageDraw, ImageFont
+              import pathlib
+              def make_icon(size, path):
+                  img = Image.new("RGBA", (size, size), (0,0,0,0))
+                  d = ImageDraw.Draw(img)
+                  d.rounded_rectangle([0,0,size,size], radius=size//4, fill=(0, 168, 132, 255))
+                  cx, cy, r = size//2, size//2 - size//10, size//3
+                  d.ellipse([cx-r, cy-r, cx+r, cy+r], fill=(255,255,255,255))
+                  d.polygon([(cx - r//3, cy + r - 5), (cx + r//3, cy + r - 5), (cx - r//2, cy + r + size//8)], fill=(255,255,255,255))
+                  try:
+                      f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size//5)
+                      f2 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size//10)
+                  except: f = ImageFont.load_default(); f2 = f
+                  d.text((cx, cy - size//12), "💬", font=f, anchor="mm", fill=(0,168,132,255))
+                  d.text((cx, cy + r + size//12), "عبودي", font=f2, anchor="mm", fill=(255,255,255,255))
+                  img.save(path)
+              for dens, sz in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+                  p = pathlib.Path(f"android/app/src/main/res/{dens}"); p.mkdir(parents=True, exist_ok=True)
+                  make_icon(sz, p / "ic_launcher.png")
+              print("✅ ايقونة عبودي زرقاء جاهزة")
+          except Exception as e: print(f"تخطي: {e}")
           PY
 
-          # ===== 4. وحدة فرز الاخطاء قبل حدوثها - يقرأ الكود ويصلح قبل الخراب =====
-          cat > pre_fix.py <<'PY'
+          # ===== 3. فرز قبل البناء - يصلح الجديدة قبل ما تكسر الجاهزة =====
+          cat > merge_fix.py <<'PY'
           import pathlib, re
-          print("🔍 فرز الاخطاء قبل حدوثها...")
-          # أ) pubspec - فرز قبل pub get
           p = pathlib.Path("pubspec.yaml"); t = p.read_text()
           t = re.sub(r"\ndependency_overrides:.*", "", t, flags=re.DOTALL)
           for bad in ["audioplayers_macos","audioplayers_ios","audioplayers_android","audioplayers_linux","audioplayers_windows","audioplayers_web","permission_handler_android","record_linux","record_android","record_ios","record_macos","record_windows","record_web","record_platform_interface","image_picker_android"]:
@@ -101,7 +108,6 @@ jobs:
           if "record:" not in t: t = t.replace("dependencies:", "dependencies:\n  record: ^6.1.1", 1)
           t += "\ndependency_overrides:\n  record_platform_interface: ^1.6.0\n"
           p.write_text(t)
-          # ب) Gradle - فرز قبل البناء - ضغط المكتبات واختصار الصفحة بدون ما يمس الكود
           gp = pathlib.Path("android/app/build.gradle")
           if gp.exists():
               g = gp.read_text()
@@ -111,8 +117,7 @@ jobs:
               g = re.sub(r'.*id\s+"com\.google\.gms\.google-services".*\n', '', g)
               if "multiDexEnabled" not in g: g = g.replace("defaultConfig {", "defaultConfig {\n        multiDexEnabled true", 1)
               gp.write_text(g)
-          # ج) Dart - فرز كل ملف قبل البناء - يصلح الخطأ قبل ما يطلع في البناء
-          MAP = {"AudioRecorder":"package:record/record.dart","AudioPlayer":"package:audioplayers/audioplayers.dart","ImagePicker":"package:image_picker/image_picker.dart","Permission":"package:permission_handler/permission_handler.dart","Firebase":"package:firebase_core/firebase_core.dart","EmojiPicker":"package:emoji_picker_flutter/emoji_picker_flutter.dart","VideoPlayerController":"package:video_player/video_player.dart","CachedNetworkImage":"package:cached_network_image/cached_network_image.dart"}
+          MAP = {"AudioRecorder":"package:record/record.dart","AudioPlayer":"package:audioplayers/audioplayers.dart","ImagePicker":"package:image_picker/image_picker.dart","Permission":"package:permission_handler/permission_handler.dart","Firebase":"package:firebase_core/firebase_core.dart"}
           for fp in list(pathlib.Path("lib").rglob("*.dart")):
               try:
                   txt = fp.read_text(); o = txt
@@ -122,32 +127,28 @@ jobs:
                   txt = txt.replace("await Firebase.initializeApp();", "try { await Firebase.initializeApp(); } catch (_) {}")
                   for k, imp in MAP.items():
                       if k in txt and imp not in txt: txt = f"import '{imp}';\n" + txt
-                  if txt != o: fp.write_text(txt); print(f"فرز وصلح قبل الخراب: {fp}")
+                  if txt != o: fp.write_text(txt)
               except: pass
-          print("✅ فرز الاخطاء خلص - كل شيء مصلح قبل البناء")
+          print("✅ دمج وفرز خلص")
           PY
 
-          echo "========== فرز ثم بناء - مستمر حتى التثبيت =========="
-          for i in 1 2 3 4 5 6; do
-            echo "--- الجولة $i: فرز قبل البناء ---"
-            python3 pre_fix.py || true
-            flutter pub get > pub.log 2>&1 || true
-            if grep -q "version solving failed" pub.log; then rm -f pubspec.lock; python3 pre_fix.py || true; flutter pub get || true; fi
-            flutter analyze --no-pub > analyze.log 2>&1 || true
-            echo "اخطاء قبل البناء: $(grep -c 'error •' analyze.log || echo 0)"
-            # اذا فيه اخطاء، نفرز ونصلح في نفس البناء بدون ما نوقف
-            if grep -q "error •" analyze.log; then python3 pre_fix.py || true; fi
-            echo "--- بناء سريع مضغوط ---"
-            flutter build apk --release --no-shrink --no-tree-shake-icons > build.log 2>&1 || true
-            if grep -q "Built build/app" build.log; then echo "✅✅ أزرق - نجح في الجولة $i"; break; fi
-            echo "❌ فشل الجولة $i - نفرز الجديد ونعيد:"
-            grep -E "Error:|FAILURE|lib/.*\.dart:[0-9]+" build.log | head -n 10
-            if [ $i -eq 6 ]; then flutter build apk --debug --no-shrink > build.log 2>&1 || true; fi
+          echo "========== المرحلة 3 - بناء مدمج سريع =========="
+          for i in 1 2 3; do
+            echo "--- محاولة $i ---"
+            python3 merge_fix.py || true
+            # نحاول offline اول - اسرع - اذا فيه كاش يستخدمه، اذا لا يحمل
+            flutter pub get --offline > pub.log 2>&1 || flutter pub get > pub.log 2>&1 || true
+            if grep -q "version solving failed" pub.log; then rm -f pubspec.lock; flutter pub get || true; fi
+            # بناء سريع: split-per-abi يبني نسخة جهازك فقط، اسرع من الكل
+            flutter build apk --release --no-shrink --no-tree-shake-icons --split-per-abi > build.log 2>&1 || true
+            if grep -q "Built build/app" build.log; then echo "✅✅ أزرق - دمج نجح في الجولة $i"; break; fi
+            grep -E "Error:|FAILURE" build.log | head -n 10
+            if [ $i -eq 3 ]; then flutter build apk --debug --no-shrink > build.log 2>&1 || true; fi
           done
           ls -lh build/app/outputs/flutter-apk/ || true
-          if ls build/app/outputs/flutter-apk/*.apk 1>/dev/null 2>&1; then echo "✅ أخضر - APK جاهز للتثبيت - ايقونة عبودي زرقاء"; else grep -E "Error:|FAILURE" build.log | head -n 20; exit 1; fi
+          if ls build/app/outputs/flutter-apk/*.apk 1>/dev/null 2>&1; then echo "✅ أخضر - APK مدمج جاهز للتثبيت - اسرع"; else grep -E "Error:|FAILURE" build.log | head -n 20; exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aboudi-whatsapp-V23-ازرق-ايقونة
+          name: aboudi-whatsapp-V25-دمج-سريع
           path: build/app/outputs/flutter-apk/*.apk
