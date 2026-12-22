@@ -1,4 +1,4 @@
-name: Build APK - V37 يطلع التطبيق - ملف واحد
+name: Build APK - V37 يبين الخطأ الحقيقي
 on:
   workflow_dispatch:
 jobs:
@@ -17,13 +17,15 @@ jobs:
         with:
           flutter-version: '3.27.4'
           channel: 'stable'
-      - name: V37 - ملف واحد يطلع التطبيق
+      - name: V37 - بناء APK حقيقي
         run: |
-          set +e
+          echo "وين احنا؟"; pwd; ls -la
+          echo "وين pubspec؟"; find . -name "pubspec.yaml" -not -path "./.git/*"
           PROJ=$(find . -name "pubspec.yaml" -not -path "./.git/*" | head -n 1 | xargs dirname)
-          if [ -z "$PROJ" ]; then PROJ="."; fi
-          cd "$PROJ"; pwd
-          echo "===== اصلاح pub - بدون حذف ميزة ====="
+          echo "المشروع = $PROJ"
+          cd "$PROJ"
+          echo "===== pubspec ====="; cat pubspec.yaml
+          echo "===== هل فيه main.dart؟ ====="; ls -lh lib/main.dart || echo "ما فيه main.dart!"
           python3 <<'PY'
           import pathlib, re
           p=pathlib.Path("pubspec.yaml"); t=p.read_text()
@@ -34,28 +36,15 @@ jobs:
           p.write_text(t); print(t)
           PY
           rm -f pubspec.lock
-          flutter pub get 2>&1 | tail -n 20
-          flutter pub upgrade --major-versions 2>&1 | tail -n 20
-          flutter pub get 2>&1 | tail -n 10
-          echo "===== البناء - ملف واحد فقط - مو مقسم ====="
-          echo "الحل 1: release واحد"
-          flutter build apk --release --no-shrink 2>&1 | tail -n 60
-          if ! ls build/app/outputs/flutter-apk/app-release.apk 1>/dev/null 2>&1; then
-            echo "الحل 2: debug واحد"
-            flutter build apk --debug --no-shrink 2>&1 | tail -n 40
-          fi
-          echo "===== التأكد - هذا APK ولا لا؟ ====="
+          flutter pub get
+          flutter build apk --release --no-shrink
+          echo "===== النتيجة ====="
           ls -lh build/app/outputs/flutter-apk/
-          find build -name "*.apk" -exec ls -lh {} \;
           mkdir -p /tmp/apk_out
-          # ننسخ بس الملف الواحد الكبير - اللي يطلع التطبيق
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/aboudi-V37.apk 2>/dev/null || cp build/app/outputs/flutter-apk/app-debug.apk /tmp/apk_out/aboudi-V37.apk 2>/dev/null || find build -name "*.apk" -exec cp {} /tmp/apk_out/ \; 2>/dev/null || true
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/aboudi-V37.apk
           ls -lh /tmp/apk_out/
-          SIZE=$(stat -c%s /tmp/apk_out/*.apk 2>/dev/null || echo 0)
-          echo "حجم الملف = $SIZE"
-          if [ "$SIZE" -gt 1000000 ]; then echo "✅✅✅ هذا تطبيق حقيقي - بيطلع لك في الجوال"; else echo "❌ لسه مو تطبيق"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aboudi-V37-يطلع-التطبيق
+          name: aboudi-V37-حقيقي
           path: /tmp/apk_out/*
