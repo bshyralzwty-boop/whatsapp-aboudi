@@ -18,45 +18,9 @@ jobs:
       - run: rm -rf android ios
       - run: flutter pub get
       - run: flutter create . --project-name aboudi_whatsapp --org com.example --platforms android
-      - name: Fix All Plugins compileSdk
+      - name: Fix EVERYTHING - Maestro
         run: |
-          find ~/.pub-cache -path "*record_android*/android/build.gradle" -exec sh -c 'echo "--- Fixing $1"; grep -q "compileSdk" "$1" || sed -i "s/android {/android {\n    compileSdk 34\n    compileSdkVersion 34/" "$1"; cat "$1" | head -20' _ {} \;
-          find ~/.pub-cache -path "*record_platform_interface*/android/build.gradle" -exec sh -c 'grep -q "compileSdk" "$1" || sed -i "s/android {/android {\n    compileSdk 34/" "$1"' _ {} \;
-          cat > android/build.gradle <<'EOF'
-          buildscript {
-              ext {
-                  kotlin_version = '1.9.22'
-                  compileSdkVersion = 34
-                  targetSdkVersion = 34
-                  minSdkVersion = 23
-              }
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-              dependencies {
-                  classpath 'com.android.tools.build:gradle:8.1.4'
-                  classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-                  classpath 'com.google.gms:google-services:4.4.2'
-              }
-          }
-          allprojects {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.buildDir = "../build"
-          subprojects {
-              project.buildDir = "${rootProject.buildDir}/${project.name}"
-          }
-          subprojects {
-              project.evaluationDependsOn(":app")
-          }
-          tasks.register("clean", Delete) {
-              delete rootProject.buildDir
-          }
-          EOF
+          echo "=== 1. اصلاح ملفك انت ==="
           cat > android/app/build.gradle <<'EOF'
           plugins {
               id "com.android.application"
@@ -73,9 +37,7 @@ jobs:
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
-              kotlinOptions {
-                  jvmTarget = '17'
-              }
+              kotlinOptions { jvmTarget = '17' }
               defaultConfig {
                   applicationId "com.example.app"
                   minSdk 23
@@ -91,16 +53,76 @@ jobs:
                       minifyEnabled false
                   }
               }
-              splits {
-                  abi { enable false }
-              }
+              splits { abi { enable false } }
           }
-          flutter {
-              source '../..'
+          flutter { source '../..' }
+          dependencies {
+              implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.22"
+              implementation "androidx.multidex:multidex:2.0.1"
           }
           EOF
+          cat > android/build.gradle <<'EOF'
+          buildscript {
+              ext {
+                  kotlin_version = '1.9.22'
+                  compileSdkVersion = 34
+                  targetSdkVersion = 34
+                  minSdkVersion = 23
+              }
+              repositories { google(); mavenCentral() }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.1.4'
+                  classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+                  classpath 'com.google.gms:google-services:4.4.2'
+              }
+          }
+          allprojects { repositories { google(); mavenCentral() } }
+          rootProject.buildDir = "../build"
+          subprojects { project.buildDir = "${rootProject.buildDir}/${project.name}" }
+          subprojects { project.evaluationDependsOn(":app") }
+          tasks.register("clean", Delete) { delete rootProject.buildDir }
+          EOF
+          echo "=== 2. تعليم كل الحزم تشتغل بانسجام - اصلاح شامل ==="
+          find ~/.pub-cache -name "build.gradle" -path "*android*" | while read f; do
+            if grep -q "android {" "$f"; then
+              if ! grep -q "compileSdk 34" "$f"; then
+                sed -i "s/android {/android {\n    compileSdk 34\n    compileSdkVersion 34/" "$f"
+                echo "Fixed: $f"
+              fi
+              # حذف اي abiFilters يسبب تعارض
+              sed -i "/abiFilters/d" "$f"
+              sed -i "/ndk {/d" "$f"
+            fi
+          done
+          echo "=== 3. ضمان التثبيت 100% - اصلاح Manifest ==="
+          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+              <application
+                  android:label="Aboudi WhatsApp"
+                  android:name="${applicationName}"
+                  android:icon="@mipmap/ic_launcher"
+                  android:usesCleartextTraffic="true"
+                  android:requestLegacyExternalStorage="true">
+                  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:theme="@style/LaunchTheme" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize">
+                      <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+                      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+                  </activity>
+                  <meta-data android:name="flutterEmbedding" android:value="2"/>
+              </application>
+          </manifest>
+          EOF
+          echo "=== DONE - كلهم الان منسجمين ==="
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: app-2.5-final
+          name: app-2.5-final-100
           path: build/app/outputs/flutter-apk/*.apk
