@@ -19,13 +19,40 @@ jobs:
           channel: 'stable'
       - name: V37 - بناء APK حقيقي
         run: |
-          echo "وين احنا؟"; pwd; ls -la
-          echo "وين pubspec؟"; find . -name "pubspec.yaml" -not -path "./.git/*"
+          echo "===== وين كل الملفات؟ ====="
+          pwd; ls -la
+          echo "--- كل pubspec ---"; find . -name "pubspec.yaml" -not -path "./.git/*"
+          echo "--- كل main.dart وين؟ ---"; find . -name "main.dart" -not -path "./.git/*"
+          echo "--- كل ملفات دارت ---"; find . -name "*.dart" -not -path "./.git/*" | head -n 50
           PROJ=$(find . -name "pubspec.yaml" -not -path "./.git/*" | head -n 1 | xargs dirname)
           echo "المشروع = $PROJ"
           cd "$PROJ"
-          echo "===== pubspec ====="; cat pubspec.yaml
-          echo "===== هل فيه main.dart؟ ====="; ls -lh lib/main.dart || echo "ما فيه main.dart!"
+          echo "===== نصلح مكان main.dart - بدون حذف ====="
+          if [ ! -f "lib/main.dart" ]; then
+            echo "ما فيه lib/main.dart - ندور عليه في كل مكان"
+            FOUND=$(find .. -name "main.dart" -not -path "*/.git/*" | head -n 1)
+            echo "لقيناه في: $FOUND"
+            if [ -n "$FOUND" ]; then
+              mkdir -p lib
+              cp "$FOUND" lib/main.dart
+              echo "✅ نسخناه لـ lib/main.dart"
+            else
+              echo "ما لقينا main.dart ابدا - ندور على اي ملف فيه void main"
+              FOUND2=$(grep -r -l "void main" --include="*.dart" .. 2>/dev/null | grep -v ".git" | head -n 1)
+              echo "لقينا void main في: $FOUND2"
+              if [ -n "$FOUND2" ]; then mkdir -p lib; cp "$FOUND2" lib/main.dart; echo "✅ نسخناه"; fi
+            fi
+          fi
+          echo "===== هل صار فيه main.dart؟ ====="; ls -lh lib/main.dart; head -n 20 lib/main.dart
+          echo "===== كم ملف دارت في lib؟ ====="; ls lib/ | head -n 50; find lib -name "*.dart" | wc -l
+          # اذا lib فاضي، نجمع كل دارت من كل مكان - بدون حذف
+          if [ $(find lib -name "*.dart" | wc -l) -lt 2 ]; then
+            echo "lib فاضي - نجمع كل دارت"
+            mkdir -p lib
+            find .. -name "*.dart" -not -path "*/.git/*" -not -path "./lib/*" -exec cp {} lib/ \; 2>/dev/null || true
+            ls lib/ | head -n 50
+          fi
+          echo "===== اصلاح pub ====="
           python3 <<'PY'
           import pathlib, re
           p=pathlib.Path("pubspec.yaml"); t=p.read_text()
@@ -37,6 +64,7 @@ jobs:
           PY
           rm -f pubspec.lock
           flutter pub get
+          echo "===== البناء ====="
           flutter build apk --release --no-shrink
           echo "===== النتيجة ====="
           ls -lh build/app/outputs/flutter-apk/
