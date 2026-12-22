@@ -18,8 +18,45 @@ jobs:
       - run: rm -rf android ios
       - run: flutter pub get
       - run: flutter create . --project-name aboudi_whatsapp --org com.example --platforms android
-      - name: Fix Android Build Files
+      - name: Fix All Plugins compileSdk
         run: |
+          find ~/.pub-cache -path "*record_android*/android/build.gradle" -exec sh -c 'echo "--- Fixing $1"; grep -q "compileSdk" "$1" || sed -i "s/android {/android {\n    compileSdk 34\n    compileSdkVersion 34/" "$1"; cat "$1" | head -20' _ {} \;
+          find ~/.pub-cache -path "*record_platform_interface*/android/build.gradle" -exec sh -c 'grep -q "compileSdk" "$1" || sed -i "s/android {/android {\n    compileSdk 34/" "$1"' _ {} \;
+          cat > android/build.gradle <<'EOF'
+          buildscript {
+              ext {
+                  kotlin_version = '1.9.22'
+                  compileSdkVersion = 34
+                  targetSdkVersion = 34
+                  minSdkVersion = 23
+              }
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.1.4'
+                  classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+                  classpath 'com.google.gms:google-services:4.4.2'
+              }
+          }
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.buildDir = "../build"
+          subprojects {
+              project.buildDir = "${rootProject.buildDir}/${project.name}"
+          }
+          subprojects {
+              project.evaluationDependsOn(":app")
+          }
+          tasks.register("clean", Delete) {
+              delete rootProject.buildDir
+          }
+          EOF
           cat > android/app/build.gradle <<'EOF'
           plugins {
               id "com.android.application"
@@ -55,47 +92,11 @@ jobs:
                   }
               }
               splits {
-                  abi {
-                      enable false
-                  }
+                  abi { enable false }
               }
           }
           flutter {
               source '../..'
-          }
-          dependencies {
-              implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.22"
-          }
-          EOF
-          cat > android/build.gradle <<'EOF'
-          buildscript {
-              ext.kotlin_version = '1.9.22'
-              ext.compileSdkVersion = 34
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-              dependencies {
-                  classpath 'com.android.tools.build:gradle:8.1.4'
-                  classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-                  classpath 'com.google.gms:google-services:4.4.2'
-              }
-          }
-          allprojects {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.buildDir = "../build"
-          subprojects {
-              project.buildDir = "${rootProject.buildDir}/${project.name}"
-          }
-          subprojects {
-              project.evaluationDependsOn(":app")
-          }
-          tasks.register("clean", Delete) {
-              delete rootProject.buildDir
           }
           EOF
       - run: flutter build apk --release
