@@ -1,7 +1,7 @@
 name: aboudi_whatsapp
 description: واتساب عبودي - المهندس عبد الفتاح الزوطي
 publish_to: 'none'
-version: 2.5.0+25
+version: 2.5.0+26
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -17,9 +17,12 @@ dependencies:
   http: ^1.2.0
   cached_network_image: ^3.3.1
   url_launcher: ^6.2.5
-  audioplayers: ^5.2.1
-  record: ^5.0.4
+  audioplayers: ^5.4.0
+  record: ^5.2.1
   permission_handler: ^11.3.0
+
+dependency_overrides:
+  record_platform_interface: 1.2.0
 
 dev_dependencies:
   flutter_test:
