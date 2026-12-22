@@ -12,53 +12,15 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.4'
+          flutter-version: '3.24.5'
           channel: 'stable'
       - run: flutter clean
       - run: rm -rf android ios
       - run: flutter pub get
       - run: flutter create . --project-name aboudi_whatsapp --org com.example --platforms android
-
-      - name: Fix EVERYTHING - Maestro V2 - حل جذري لـ record
+      - name: Fix - بدون لمس الحزم
         run: |
-          echo "=== اصلاح record_android الكسر الاساسي ==="
-          find ~/.pub-cache -name "build.gradle" | while read f; do
-            sed -i "s/flutter\.compileSdkVersion/34/g" "$f"
-            sed -i "s/flutter\.compileSdk/34/g" "$f"
-            sed -i "s/flutter\.minSdkVersion/23/g" "$f"
-            sed -i "s/flutter\.targetSdkVersion/34/g" "$f"
-            sed -i "s/flutter\.ndkVersion/\"25.1.8937393\"/g" "$f"
-            sed -i "s/flutter\.sourceCompatibility/JavaVersion.VERSION_17/g" "$f"
-            sed -i "s/flutter\.targetCompatibility/JavaVersion.VERSION_17/g" "$f"
-            sed -i "s/namespace flutter.*/namespace \"com.example.app\"/g" "$f"
-            sed -i "/abiFilters/d" "$f"
-          done
-          echo "=== اصلاح خاص لـ record_android 1.5.2 ==="
-          RECORD_FILE=$(find ~/.pub-cache -path "*record_android-1.5.2/android/build.gradle" | head -1)
-          echo "Found: $RECORD_FILE"
-          cat "$RECORD_FILE" || true
-          cat > "$RECORD_FILE" <<'EOF'
-          group 'com.llfbandit.record_android'
-          version '1.0'
-          buildscript {
-              repositories { google(); mavenCentral() }
-              dependencies { classpath 'com.android.tools.build:gradle:8.1.4' }
-          }
-          apply plugin: 'com.android.library'
-          android {
-              namespace "com.llfbandit.record_android"
-              compileSdk 34
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-              defaultConfig {
-                  minSdk 23
-                  targetSdk 34
-              }
-          }
-          EOF
-          echo "=== تم اصلاح الكسر ==="
+          echo "نصلح ملفك انت فقط، ما نلمس الحزم"
           cat > android/app/build.gradle <<'EOF'
           plugins {
               id "com.android.application"
@@ -96,31 +58,6 @@ jobs:
               implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.22"
               implementation "androidx.multidex:multidex:2.0.1"
           }
-          EOF
-          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET"/>
-              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
-              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-              <application
-                  android:label="Aboudi WhatsApp"
-                  android:name="${applicationName}"
-                  android:icon="@mipmap/ic_launcher"
-                  android:usesCleartextTraffic="true"
-                  android:requestLegacyExternalStorage="true">
-                  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:theme="@style/LaunchTheme" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize">
-                      <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
-                      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-                  </activity>
-                  <meta-data android:name="flutterEmbedding" android:value="2"/>
-              </application>
-          </manifest>
           EOF
           echo "DONE"
       - run: flutter build apk --release
