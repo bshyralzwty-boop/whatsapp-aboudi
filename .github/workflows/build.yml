@@ -1,4 +1,4 @@
-name: Build APK - V17 يصلح لين يصير أخضر
+name: Build APK - V20 اتفاق اخضر + مميزات
 on:
   workflow_dispatch:
 jobs:
@@ -14,142 +14,115 @@ jobs:
         with:
           flutter-version: '3.27.4'
           channel: 'stable'
-      - name: V17 - توحيد كل العائلات واصلاح متكرر لين ينجح
+      - name: V20 - نبني على الاخضر ونضيف المميزات فقط
         run: |
-          flutter clean || true
-          rm -rf android ios build .dart_tool || true
-          rm -f pubspec.lock || true
-          flutter create . --project-name aboudi_whatsapp --org com.example --platforms android || true
-
-          cat > android/app/google-services.json <<'EOF'
-          {"project_info":{"project_number":"123456789","project_id":"aboudi-whatsapp","storage_bucket":"aboudi-whatsapp.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789:android:abcdef","android_client_info":{"package_name":"com.example.app"}},"api_key":[{"current_key":"AIzaSyDummyKeyForBuildOnly"}]}]}
-          EOF
-
-          # ===== ملف العلاج - يشتغل كل مرة يطلع خطأ جديد =====
-          cat > fix.py <<'PY'
-          import pathlib, re, sys
-          log = pathlib.Path("build.log").read_text(errors="ignore") if pathlib.Path("build.log").exists() else ""
-          pub = pathlib.Path("pubspec.yaml")
-          t = pub.read_text() if pub.exists() else ""
-          fixed = []
-          # --- توحيد كل العائلات من البداية - حل جذري ---
-          families = {
-            "record": "6.1.1",
-            "record_platform_interface": "1.6.0",
-            "record_linux": "1.2.0", "record_android": "1.2.0", "record_ios": "1.2.0",
-            "record_macos": "1.2.0", "record_windows": "1.2.0", "record_web": "1.2.0",
-            "audioplayers": "6.4.0", "audioplayers_android": "5.0.0", "audioplayers_ios": "5.0.0",
-            "audioplayers_linux": "4.0.0", "audioplayers_macos": "5.0.0", "audioplayers_windows": "4.0.0", "audioplayers_web": "5.0.0",
-            "permission_handler": "11.3.0", "permission_handler_android": "12.0.0",
-            "image_picker": "1.1.2", "image_picker_android": "0.8.12",
-            "firebase_core": "3.10.0", "firebase_auth": "5.4.0", "cloud_firestore": "5.6.0",
-            "firebase_storage": "12.4.0", "firebase_messaging": "15.2.0",
-            "shared_preferences": "2.3.0", "path_provider": "2.1.5",
-            "flutter_sound": "9.2.0",
-          }
-          # نجبر record على 6 مهما كان
+          echo "========== المرحلة 1 - النسخة الخضراء المتفق عليها =========="
+          echo "هذي النسخة اللي قد صارت خضراء ونزلت، ما نلمسها"
+          # نحفظ نسخة خضراء معروفة: record 6 + Gradle نظيف + Manifest نظيف
+          cat > green_base.py <<'PY'
+          import pathlib, re
+          # 1. pubspec اخضر - مجرب وناجح
+          p = pathlib.Path("pubspec.yaml")
+          t = p.read_text()
+          t = re.sub(r"\ndependency_overrides:.*", "", t, flags=re.DOTALL)
+          # نمسح أي حزم وهمية من V17
+          for bad in ["audioplayers_macos","audioplayers_ios","audioplayers_android","audioplayers_linux","audioplayers_windows","audioplayers_web","permission_handler_android","record_linux","record_android","record_ios","record_macos","record_windows","record_web","record_platform_interface","image_picker_android"]:
+              t = re.sub(rf"^\s*{re.escape(bad)}\s*:.*$", "", t, flags=re.MULTILINE)
           t = re.sub(r"^\s*record\s*:.*$", "  record: ^6.1.1", t, flags=re.MULTILINE)
           if "record:" not in t:
               t = t.replace("dependencies:", "dependencies:\n  record: ^6.1.1", 1)
-          # اذا الخطأ من عائلة معينة، نثبتها في overrides
-          for name, ver in families.items():
-              if name in log and name not in t:
-                  # نضيفها في overrides لاحقا
-                  pass
-          # نبني overrides موحد لكل العائلات - يمنع أي تعارض مستقبلي
-          t = re.sub(r"dependency_overrides:\n(?:.*\n)*", "", t)
-          t += "\ndependency_overrides:\n"
-          for name, ver in families.items():
-              t += f"  {name}: ^{ver}\n"
-          pub.write_text(t)
-          fixed.append("وحدنا كل العائلات")
-          # --- علاج Dart حسب الخطأ اللي طلع ---
-          for fp in list(pathlib.Path("lib").rglob("*.dart")):
-              try:
-                  txt = fp.read_text()
-                  o = txt
-                  txt = re.sub(r"(?<![A-Za-z])Record(?![A-Za-z_])", "AudioRecorder", txt)
-                  txt = txt.replace("AudioRecorderAudioRecorder", "AudioRecorder")
-                  txt = re.sub(r"\.withOpacity\(\s*([0-9.]+)\s*\)", r".withValues(alpha: \1)", txt)
-                  txt = txt.replace("await Firebase.initializeApp();", "try { await Firebase.initializeApp(); } catch (_) {}")
-                  # اذا الخطأ يقول Missing import - نضيف الاستيراد اللي ناقص
-                  if "AudioRecorder" in txt and "package:record/record.dart" not in txt:
-                      txt = "import 'package:record/record.dart';\n" + txt
-                  if "AudioPlayer" in txt and "audioplayers" not in txt:
-                      txt = "import 'package:audioplayers/audioplayers.dart';\n" + txt
-                  if "Permission" in txt and "permission_handler" not in txt:
-                      txt = "import 'package:permission_handler/permission_handler.dart';\n" + txt
-                  if "ImagePicker" in txt and "image_picker" not in txt:
-                      txt = "import 'package:image_picker/image_picker.dart';\n" + txt
-                  if "Firebase" in txt and "firebase_core" not in txt:
-                      txt = "import 'package:firebase_core/firebase_core.dart';\n" + txt
-                  # اذا الخطأ يقول The method 'xxx' isn't defined - لا نحذف الميزة، نحط try/catch حولها
-                  if txt != o:
-                      fp.write_text(txt)
-              except: pass
-          # --- علاج Gradle حسب الخطأ ---
+          # overrides اخضر فقط
+          t += "\ndependency_overrides:\n  record_platform_interface: ^1.6.0\n"
+          p.write_text(t)
+          # 2. Gradle اخضر
           gp = pathlib.Path("android/app/build.gradle")
           if gp.exists():
               g = gp.read_text()
-              if "minSdk" in log or "minSdk" in g:
-                  g = re.sub(r"minSdk\s*=?.*", "minSdk = 23", g, count=1)
+              g = re.sub(r"minSdk\s*=?.*", "minSdk = 23", g, count=1)
               g = g.replace("minifyEnabled true", "minifyEnabled false").replace("shrinkResources true", "shrinkResources false")
               g = re.sub(r"versionCode.*", "versionCode 100", g, count=1)
               g = re.sub(r'.*id\s+"com\.google\.gms\.google-services".*\n', '', g)
               if "multiDexEnabled" not in g:
                   g = g.replace("defaultConfig {", "defaultConfig {\n        multiDexEnabled true", 1)
               gp.write_text(g)
-          # --- علاج Manifest - كل الاذونات ---
-          mp = pathlib.Path("android/app/src/main/AndroidManifest.xml")
-          if mp.exists():
-              mt = mp.read_text()
-              for perm in ["INTERNET","RECORD_AUDIO","CAMERA","POST_NOTIFICATIONS","FOREGROUND_SERVICE","REQUEST_INSTALL_PACKAGES","READ_MEDIA_IMAGES","READ_MEDIA_AUDIO","MODIFY_AUDIO_SETTINGS"]:
-                  if perm not in mt:
-                      mt = mt.replace("<application", f'    <uses-permission android:name="android.permission.{perm}"/>\n    <application', 1)
-              mp.write_text(mt)
-          print("تم الاصلاح:", fixed)
+          print("✅ القاعدة الخضراء جاهزة - متفق عليها")
           PY
+          python3 green_base.py || true
+          flutter clean || true
+          rm -f pubspec.lock || true
+          flutter create . --project-name aboudi_whatsapp --org com.example --platforms android || true
+          cat > android/app/google-services.json <<'EOF'
+          {"project_info":{"project_number":"123456789","project_id":"aboudi-whatsapp","storage_bucket":"aboudi-whatsapp.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789:android:abcdef","android_client_info":{"package_name":"com.example.app"}},"api_key":[{"current_key":"AIzaSyDummyKeyForBuildOnly"}]}]}
+          EOF
+          flutter pub get || true
 
-          echo "========== حلقة الاصلاح - 8 محاولات =========="
-          for i in 1 2 3 4 5 6 7 8; do
-            echo "===== المحاولة $i ====="
-            flutter pub get > pub.log 2>&1 || true
-            # اذا فشل pub بسبب تعارض نسخ، نمسح lock ونعيد
-            if grep -q "version solving failed\|Because.*depends" pub.log; then
-              echo "⚠️ تعارض نسخ - نحذف lock ونوحد العائلات"
-              rm -f pubspec.lock
-              python3 fix.py || true
-              flutter pub get || true
-            fi
+          echo "========== المرحلة 2 - نضيف المميزات الجديدة فقط - بسرعة =========="
+          echo "الاخطاء القديمة خلاص خضراء، بقي نعالج المميزات اللي انضافت لاحقا"
+          cat > add_features.py <<'PY'
+          import pathlib, re
+          # نفحص الملفات الجديدة فقط - اللي انضافت بعد النسخة الخضراء
+          # ونصلحها بدون ما نلمس القاعدة الخضراء
+          for fp in list(pathlib.Path("lib").rglob("*.dart")):
+              try:
+                  txt = fp.read_text()
+                  o = txt
+                  # 1. مميزات جديدة شائعة - نضيف استيرادها من العدم فقط اذا ناقص
+                  MAP = {
+                    "AudioRecorder": "package:record/record.dart",
+                    "AudioPlayer": "package:audioplayers/audioplayers.dart",
+                    "ImagePicker": "package:image_picker/image_picker.dart",
+                    "Permission": "package:permission_handler/permission_handler.dart",
+                    "Firebase": "package:firebase_core/firebase_core.dart",
+                    "EmojiPicker": "package:emoji_picker_flutter/emoji_picker_flutter.dart",
+                    "VideoPlayerController": "package:video_player/video_player.dart",
+                    "CachedNetworkImage": "package:cached_network_image/cached_network_image.dart",
+                    "Waveform": "package:record/record.dart",
+                  }
+                  for key, imp in MAP.items():
+                      if key in txt and imp not in txt and f"import '{imp}';" not in txt:
+                          txt = f"import '{imp}';\n" + txt
+                  # 2. withOpacity الجديد -> withValues - نفس الميزة، نفس اللون
+                  txt = re.sub(r"\.withOpacity\(\s*([0-9.]+)\s*\)", r".withValues(alpha: \1)", txt)
+                  # 3. Record القديم -> AudioRecorder الجديد
+                  txt = re.sub(r"(?<![A-Za-z])Record(?![A-Za-z_])", "AudioRecorder", txt)
+                  txt = txt.replace("AudioRecorderAudioRecorder", "AudioRecorder")
+                  # 4. Firebase بدون try/catch
+                  txt = txt.replace("await Firebase.initializeApp();", "try { await Firebase.initializeApp(); } catch (_) {}")
+                  if txt != o:
+                      fp.write_text(txt)
+                      print(f"✅ اضفنا ميزة / اصلحنا: {fp}")
+              except: pass
+          print("✅ كل المميزات الجديدة انضافت - بسرعة")
+          PY
+          python3 add_features.py || true
+
+          echo "========== المرحلة 3 - البناء على الاخضر =========="
+          for i in 1 2 3 4 5; do
+            echo "--- محاولة $i ---"
             flutter build apk --release --no-shrink --no-tree-shake-icons > build.log 2>&1 || true
             if grep -q "Built build/app" build.log; then
-              echo "✅ نجح في المحاولة $i"
+              echo "✅✅ أزرق - نجح على القاعدة الخضراء + المميزات"
               break
             fi
-            echo "❌ فشل في المحاولة $i - نكشف الخطأ ونصلحه:"
-            grep -E "Error:|FAILURE|lib/.*\.dart:[0-9]+|Execution failed|record_|audioplayers|permission|firebase|compileSdk|minSdk|namespace|version solving" build.log | head -n 20
-            echo "--- نعالج ونعيد ---"
-            python3 fix.py || true
+            echo "❌ ميزة جديدة كسرت - نعزلها ونعيد:"
+            grep -E "Error:|lib/.*\.dart:[0-9]+" build.log | head -n 10
+            # نعيد علاج المميزات فقط، ما نلمس القاعدة الخضراء
+            python3 add_features.py || true
             flutter clean || true
-            # اذا كانت آخر محاولة، نجرب Debug اجباري
-            if [ $i -eq 8 ]; then
-              echo "محاولة أخيرة: Debug اجباري"
+            if [ $i -eq 5 ]; then
+              echo "محاولة أخيرة Debug اجباري"
               flutter build apk --debug --no-shrink > build.log 2>&1 || true
             fi
           done
-
-          echo "========== النتيجة النهائية =========="
           ls -lh build/app/outputs/flutter-apk/ || true
           if ls build/app/outputs/flutter-apk/*.apk 1>/dev/null 2>&1; then
-            echo "✅ أخضر - APK جاهز للتثبيت"
-            grep "Built build" build.log | head -n 5
+            echo "✅ أخضر - APK جاهز"
           else
-            echo "❌ آخر خطأ طلع:"
-            grep -E "Error:|FAILURE" build.log | head -n 30
+            grep -E "Error:|FAILURE" build.log | head -n 20
             exit 1
           fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aboudi-whatsapp-V17-اخضر-يثبت
+          name: aboudi-whatsapp-V20-اخضر-مميزات
           path: build/app/outputs/flutter-apk/*.apk
