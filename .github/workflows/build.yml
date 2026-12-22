@@ -18,48 +18,36 @@ jobs:
       - run: rm -rf android ios
       - run: flutter pub get
       - run: flutter create . --project-name aboudi_whatsapp --org com.example --platforms android
-      - name: Fix - بدون لمس الحزم
+      - name: Fix FINAL - لا نكتب build.gradle يدوياً
         run: |
-          echo "نصلح ملفك انت فقط، ما نلمس الحزم"
-          cat > android/app/build.gradle <<'EOF'
-          plugins {
-              id "com.android.application"
-              id "kotlin-android"
-              id "dev.flutter.flutter-gradle-plugin"
-              id "com.google.gms.google-services"
-          }
-          android {
-              namespace "com.example.app"
-              compileSdk 34
-              ndkVersion "25.1.8937393"
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-              kotlinOptions { jvmTarget = '17' }
-              defaultConfig {
-                  applicationId "com.example.app"
-                  minSdk 23
-                  targetSdk 34
-                  versionCode 28
-                  versionName "2.5"
-                  multiDexEnabled true
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.debug
-                      shrinkResources false
-                      minifyEnabled false
-                  }
-              }
-          }
-          flutter { source '../..' }
-          dependencies {
-              implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.22"
-              implementation "androidx.multidex:multidex:2.0.1"
-          }
+          echo "=== 1. ملف google-services وهمي عشان ما يفشل ==="
+          if [ ! -f android/app/google-services.json ]; then
+          cat > android/app/google-services.json <<'EOF'
+          {"project_info":{"project_number":"123456789","project_id":"aboudi-whatsapp","storage_bucket":"aboudi-whatsapp.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789:android:abcdef","android_client_info":{"package_name":"com.example.app"}},"api_key":[{"current_key":"AIzaSyDummyKeyForBuildOnly"}]}]}
           EOF
-          echo "DONE"
+          fi
+          echo "=== 2. نصلح settings.gradle - نضيف نسخة google-services هنا فقط ==="
+          cat android/settings.gradle
+          # اذا ما فيه google-services في settings نضيفه
+          if ! grep -q "google-services" android/settings.gradle; then
+            sed -i "s/id \"com.android.application\" version.*/id \"com.android.application\" version \"8.1.4\" apply false\n        id \"com.google.gms.google-services\" version \"4.4.2\" apply false/" android/settings.gradle
+          fi
+          cat android/settings.gradle
+          echo "=== 3. نصلح app/build.gradle بالتعديل فقط - ما نمسح الملف ==="
+          cat android/app/build.gradle
+          # شيل سطر google-services بدون نسخة اذا كان موجود من قبل
+          # خلي flutter هو اللي يدير الملف، نعدل الارقام فقط
+          sed -i "s/minSdk.*/minSdk 23/" android/app/build.gradle
+          sed -i "s/targetSdk.*/targetSdk 34/" android/app/build.gradle
+          sed -i "s/compileSdk.*/compileSdk 34/" android/app/build.gradle
+          sed -i "s/versionCode.*/versionCode 28/" android/app/build.gradle
+          sed -i "s/versionName.*/versionName \"2.5\"/" android/app/build.gradle
+          # اذا الملف فيه google-services بدون نسخة، احذفه وخليه في settings فقط
+          sed -i '/id "com.google.gms.google-services"/d' android/app/build.gradle
+          # اضف تطبيق البلجن بدون نسخة في الاسفل - هذي الطريقة الصحيحة
+          echo 'apply plugin: "com.google.gms.google-services"' >> android/app/build.gradle
+          cat android/app/build.gradle
+          echo "DONE - تم الحل الجذري"
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
