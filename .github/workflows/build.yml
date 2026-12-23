@@ -22,55 +22,52 @@ jobs:
           echo "========== 1. وين المشروع القديم؟ =========="
           find . -name "pubspec.yaml" -not -path "./.git/*"
           OLD=$(find . -name "pubspec.yaml" -not -path "./.git/*" | head -n 1 | xargs dirname)
-          echo "OLD=$OLD"; echo "OLD=$OLD" >> $GITHUB_ENV
-          echo "OLD abs: $GITHUB_WORKSPACE/$OLD"
+          echo "OLD=$OLD"
+          echo "$OLD" > /tmp/OLD.txt
+          echo "$GITHUB_WORKSPACE/$OLD" > /tmp/OLD_ABS.txt
+          cat /tmp/OLD.txt; cat /tmp/OLD_ABS.txt
           ls -la "$GITHUB_WORKSPACE/$OLD"
-          echo "--- كل دارت ---"; find "$GITHUB_WORKSPACE/$OLD" -name "*.dart" -not -path "*/.git/*" | head -n 100
+          find "$GITHUB_WORKSPACE/$OLD" -name "*.dart" -not -path "*/.git/*" | head -n 100
 
-          echo "========== 2. نجهز المشروع الجديد النظيف =========="
+          echo "========== 2. مشروع جديد نظيف =========="
           cd /tmp
           flutter create -t app --org com.aboudi.app --project-name aboudi newapp
           ls -lh newapp/android/
 
           echo "========== 3. ننقل الكود - بدون حذف ميزة =========="
-          # نحفظ الكود القديم كله
+          OLD_ABS=$(cat /tmp/OLD_ABS.txt)
           mkdir -p /tmp/oldcode
-          cp -r "$GITHUB_WORKSPACE/$OLD/lib" /tmp/oldcode/ 2>/dev/null || echo "ما فيه lib"
-          # اذا ما فيه lib، نجمع كل دارت من كل مكان
+          cp -r "$OLD_ABS/lib" /tmp/oldcode/ 2>/dev/null || echo "ما فيه lib"
           if [ ! -f "/tmp/oldcode/lib/main.dart" ]; then
             echo "ما فيه main.dart - نجمع كل دارت"
             mkdir -p /tmp/oldcode/lib
             find "$GITHUB_WORKSPACE" -name "*.dart" -not -path "*/.git/*" -exec cp {} /tmp/oldcode/lib/ \; 2>/dev/null || true
-            # اذا لقينا main في مكان ثاني، نسميه main.dart
             FOUND=$(find "$GITHUB_WORKSPACE" -name "main.dart" -not -path "*/.git/*" | head -n 1)
             if [ -n "$FOUND" ]; then cp "$FOUND" /tmp/oldcode/lib/main.dart; echo "لقينا main في $FOUND"; fi
           fi
           ls -lh /tmp/oldcode/lib/ | head -n 100
           rm -rf /tmp/newapp/lib/*
           cp -r /tmp/oldcode/lib/* /tmp/newapp/lib/
-          # ننقل assets و images و fonts
           for D in assets images fonts data; do
-            if [ -d "$GITHUB_WORKSPACE/$OLD/$D" ]; then cp -r "$GITHUB_WORKSPACE/$OLD/$D" /tmp/newapp/; echo "✅ نقلنا $D"; fi
+            if [ -d "$OLD_ABS/$D" ]; then cp -r "$OLD_ABS/$D" /tmp/newapp/; echo "✅ نقلنا $D"; fi
           done
-          # ننقل google-services لو موجود
           find "$GITHUB_WORKSPACE" -name "google-services.json" -not -path "*/.git/*" -exec cp {} /tmp/newapp/android/app/ \; 2>/dev/null || true
           find "$GITHUB_WORKSPACE" -name "firebase_options.dart" -not -path "*/.git/*" -exec cp {} /tmp/newapp/lib/ \; 2>/dev/null || true
           echo "بعد النقل:"; ls -lh /tmp/newapp/lib/ | head -n 100
 
-          echo "========== 4. حل جذري للمكتبات - pubspec جديد =========="
+          echo "========== 4. حل جذري للمكتبات =========="
           python3 <<'PY'
-          import pathlib, re, os
-          old_path = pathlib.Path(f"{os.environ['GITHUB_WORKSPACE']}/{os.environ['OLD']}/pubspec.yaml")
+          import pathlib, re
+          old_abs = pathlib.Path("/tmp/OLD_ABS.txt").read_text().strip()
+          old_path = pathlib.Path(old_abs) / "pubspec.yaml"
           old = old_path.read_text() if old_path.exists() else ""
           new_p = pathlib.Path("/tmp/newapp/pubspec.yaml")
           t = new_p.read_text()
           print("=== OLD pubspec ==="); print(old)
-          # نستخرج dependencies القديمة - كلها بدون حذف
           m = re.search(r"dependencies:\n(.*?)(?=\n\w+:|\Z)", old, flags=re.DOTALL)
           deps = ""
           if m:
               deps = m.group(1)
-              # نصلح كل التعارضات المعروفة
               fixes = {
                   "shared_preferences": "shared_preferences: ^2.3.3",
                   "emoji_picker_flutter": "emoji_picker_flutter: ^4.3.0",
@@ -88,19 +85,14 @@ jobs:
               }
               for k,v in fixes.items():
                   deps = re.sub(rf"{k}:\s*[^\n]+", v, deps)
-              # نحذف المكتبات اللي ما لها وجود او تسبب كسر
               deps = re.sub(r".*flutter_sound.*\n", "", deps)
               deps = re.sub(r".*audio_recorder.*\n", "", deps)
-          # نركب dependencies على الجديد
           t = re.sub(r"dependencies:\n(.*?)(?=\ndev_dependencies:)", f"dependencies:\n{deps}\ndev_dependencies:", t, flags=re.DOTALL)
-          # assets من القديم
           if "assets:" in old:
               am = re.search(r"  assets:\n((?:.*\n)*?)(?=\n  [a-z_]+:|\Z)", old)
               if am:
-                  # نحذف assets القديمة في الجديد ونحط حقنا
                   t = re.sub(r"  assets:\n(?:.*\n)*?(?=\n  [a-z_]+:|\Z)", "", t)
                   t += f"\n  assets:\n{am.group(1)}"
-          # fonts من القديم
           if "fonts:" in old:
               fm = re.search(r"  fonts:\n.*", old, flags=re.DOTALL)
               if fm: t += f"\n  fonts:\n{fm.group(0).split('fonts:')[1]}"
@@ -112,21 +104,18 @@ jobs:
           print("=== NEW pubspec ==="); print(t)
           PY
 
-          echo "========== 5. حل الكسور - نصلح import الخربانة =========="
+          echo "========== 5. حل الكسور - import الخربانة =========="
           cd /tmp/newapp
           python3 <<'PY'
-          import pathlib, re, os
+          import pathlib, re
           lib = pathlib.Path("lib")
-          # قائمة الملفات الموجودة فعلا
           files = {p.stem for p in lib.rglob("*.dart")}
           print(f"ملفات موجودة: {files}")
           for f in lib.rglob("*.dart"):
               txt = f.read_text(errors="ignore")
               orig = txt
-              # نحذف import لملف مو موجود
               def fix_import(m):
                   imp = m.group(1)
-                  # اذا import لملف محلي ومو موجود، نحذفه
                   if imp.startswith("package:aboudi/") or imp.startswith("package:newapp/") or imp.startswith("./") or imp.startswith("../"):
                       name = imp.split("/")[-1].replace(".dart","").replace("'","")
                       if name not in files and name != "main":
@@ -134,38 +123,28 @@ jobs:
                           return ""
                   return m.group(0)
               txt = re.sub(r"import\s+['\"]([^'\"]+)['\"];", fix_import, txt)
-              # نصلح اسم الباكج القديم للجديد
-              txt = txt.replace("package:oldapp/", "package:aboudi/")
               txt = txt.replace("package:newapp/", "package:aboudi/")
-              # نصلح المكتبات القديمة اللي تغير اسمها
               txt = txt.replace("import 'package:flutter_sound", "// import 'package:flutter_sound")
               txt = txt.replace("import 'package:audio_recorder", "// import 'package:audio_recorder")
               if txt != orig:
                   f.write_text(txt); print(f"صلحنا {f}")
-          # اذا ما فيه main.dart، نسوي واحد بسيط يشغل التطبيق
           if not (lib/"main.dart").exists():
-              # ندور على اي ملف فيه MyApp
               for f in lib.rglob("*.dart"):
                   if "class MyApp" in f.read_text(errors="ignore"):
-                      print(f"لقينا MyApp في {f}, نسوي main.dart يشغله")
                       (lib/"main.dart").write_text(f"import 'package:flutter/material.dart';\nimport '{f.name}';\nvoid main() => runApp(const MyApp());\n")
                       break
           print("main.dart موجود؟", (lib/"main.dart").exists())
-          if (lib/"main.dart").exists(): print((lib/"main.dart").read_text()[:1000])
           PY
 
-          echo "========== 6. تحديث كل المكتبات + اصلاح تلقائي =========="
+          echo "========== 6. تحديث المكتبات + اصلاح تلقائي =========="
           rm -f pubspec.lock
           flutter pub get || flutter pub upgrade --major-versions
           flutter pub get
-          echo "--- dart fix ---"
           dart fix --apply || true
-          echo "--- flutter analyze (ما يوقف البناء) ---"
           flutter analyze || true
 
-          echo "========== 7. البناء في المشروع الجديد =========="
+          echo "========== 7. البناء =========="
           flutter build apk --release --no-shrink
-          echo "===== النتيجة ====="
           ls -lh build/app/outputs/flutter-apk/
           mkdir -p /tmp/apk_out
           cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/aboudi-V38.apk
