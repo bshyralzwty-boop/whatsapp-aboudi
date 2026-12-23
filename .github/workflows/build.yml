@@ -1,4 +1,4 @@
-name: Build V53 - يعالج نفسه ويبني
+name: Build V54 - يعالج نفسه ويبني
 on:
   workflow_dispatch:
 jobs:
@@ -12,7 +12,7 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.27.4', channel: 'stable', cache: true}
-      - name: V53 - علاج + خلفية + فحص كسور + اصلاح مكتبات + بناء حقيقي
+      - name: V54 - علاج + خلفية + فحص كسور + اصلاح مكتبات + بناء حقيقي
         run: |
           set -e
           echo "=== 1. وين المشروع؟ ==="
@@ -21,16 +21,18 @@ jobs:
           LIB_DIR=$(dirname "$MAIN_FILE")
           PROJ_DIR=$(echo "$LIB_DIR" | sed 's|/lib$||')
           echo "PROJ_DIR=$PROJ_DIR"
+          ls -lh "$PROJ_DIR"
           wc -l "$MAIN_FILE"
-          cp -r "$PROJ_DIR" /tmp/proj
-          cd /tmp/proj
-          echo "=== 2. علاج الميزات الناقصة - يضيفها لو مو موجودة ==="
+          echo "=== نبني في نفس مكان المشروع - ما ننسخ ==="
+          cd "$PROJ_DIR"
+          pwd
+          ls -lh lib/
+          echo "=== 2. علاج الميزات الناقصة ==="
           python3 <<'PY'
           import pathlib, re
           p = pathlib.Path("lib/main.dart")
           txt = p.read_text(errors="ignore")
           added = []
-          # --- 1. فريق الدعم لو ناقص ---
           if "class AiGirl" not in txt:
               txt += r'''
           class AiGirl { final String name; final String photo; final String style; final String services; const AiGirl(this.name, this.photo, this.style, [this.services='']); }
@@ -74,7 +76,6 @@ jobs:
           }
           '''
               added.append("SupportTeamPage")
-          # --- 2. صفحة 3 شهور لو ناقصة ---
           if "isAppExpired" not in txt:
               txt = txt.replace("const String appVersion =", "const String buildDateStr = '2026-12-23';\nconst int appValidDays = 90;\nbool get isAppExpired { try { final b = DateTime.parse(buildDateStr); return DateTime.now().difference(b).inDays >= appValidDays; } catch(_) { return false; } }\nconst String appVersion =", 1)
               added.append("isAppExpired - 3 شهور")
@@ -95,7 +96,6 @@ jobs:
           }
           '''
               added.append("UpdateRequiredPage")
-          # --- 3. خلفية الدردشة من جيتهب - مثل الواتساب ---
           if "ChatWallpaper" not in txt:
               txt = txt.replace("class ChatPage", "class ChatWallpaper {\n  static String current = 'https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&q=60';\n  static const List<String> wallpapers = [\n    'https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&q=60',\n    'https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=800&q=60',\n    'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=60',\n    'https://images.unsplash.com/photo-1614851099511-773084f6911d?w=800&q=60',\n    'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&q=60',\n  ];\n}\n\nclass ChatPage", 1)
               added.append("ChatWallpaper - خلفية دردشة")
@@ -107,37 +107,24 @@ jobs:
           import pathlib, re
           p = pathlib.Path("lib/main.dart")
           txt = p.read_text(errors="ignore")
-          # اصلاحات الكسور الشائعة
           fixes = []
           if ".withOpacity(" in txt:
               txt = txt.replace(".withOpacity(", ".withValues(alpha: ")
               fixes.append("withOpacity -> withValues")
-          # قوس ناقص في نهاية الملف
           lines = txt.splitlines()
           b = sum(l.count("{") for l in lines) - sum(l.count("}") for l in lines)
           if b > 0:
               txt += "\n" + "}\n" * b
-              fixes.append(f"اضفنا {b} قوس ناقص في النهاية")
-          if b < 0:
-              print(f"⚠️ فيه {abs(b)} قوس زايد - بنحذف آخر سطر فيه قوس")
-              txt = txt.rsplit("}", 1)[0]
-              fixes.append("حذفنا قوس زايد")
-          # ChatPage المقطوعة
+              fixes.append(f"اضفنا {b} قوس ناقص")
           if "class ChatPage" in txt and "class _ChatState" not in txt and "class _ChatPageState" not in txt:
-              print("❌ ChatPage مقطوعة - لازم ترسل main.dart كامل، مو جزء")
+              print("❌ ChatPage مقطوعة - لازم ترسل main.dart كامل")
               raise SystemExit(1)
-          # اسم عبودي القديم
-          if "عبودي" in txt or "aboudi" in txt.lower():
+          if "عبودي" in txt:
               txt = txt.replace("واتساب عبودي","واتساب الأكاديمي 🎓").replace("عبودي","الأكاديمي").replace("aboudi","academic").replace("Aboudi","Academic")
-              fixes.append("حذف اسم عبودي القديم")
-          if "عبد الفتاح الزوطي" in txt:
-              txt = txt.replace("عبد الفتاح الزوطي","عبد الفتاح محمد محمد الزوطي")
-              fixes.append("اصلاح اسم المالك")
-          # API_KEY مكشوف
+              fixes.append("حذف اسم عبودي")
           txt = re.sub(r"AIza[0-9A-Za-z_\-]{20,}", "REMOVED_SECRET", txt)
           print(f"اصلاحات الكسور: {fixes if fixes else 'الكود سليم ✅'}")
           p.write_text(txt)
-          # فحص نهائي
           lines = txt.splitlines()
           b2 = sum(l.count("{") for l in lines) - sum(l.count("}") for l in lines)
           par = sum(l.count("(") for l in lines) - sum(l.count(")") for l in lines)
@@ -154,25 +141,19 @@ jobs:
           all_text = ""
           for f in lib.rglob("*.dart"): all_text += f.read_text(errors="ignore") + "\n"
           pkgs = sorted(set(re.findall(r"import\s+'package:([a-z_0-9]+)/", all_text)))
-          print(f"المكتبات المستخدمة في الكود: {pkgs}")
-          # مكتبات لازم تكون موجودة حتى لو الكود ما استوردها صراحة
-          must = ["firebase_core","firebase_auth","cloud_firestore","shared_preferences"]
-          for m in must:
-              if m not in pkgs: print(f"⚠️ مكتبة {m} مو مستخدمة في الكود - بنضيفها احتياط")
-          # بناء pubspec من الكود نفسه - ما نعتمد على القديم
+          print(f"المكتبات: {pkgs}")
           deps = "\n".join([f"  {p}: any" for p in pkgs if p not in ("flutter",)])
           pathlib.Path("pubspec.yaml").write_text(f"name: academic\ndescription: واتساب الأكاديمي - جامعتك في هاتفك\npublish_to: 'none'\nversion: 3.1.0+1\nenvironment:\n  sdk: '>=3.2.0 <4.0.0'\ndependencies:\n  flutter:\n    sdk: flutter\n{deps}\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^4.0.0\nflutter:\n  uses-material-design: true\n")
-          print("✅ pubspec انبنى من الكود نفسه - ما فيه مكتبة ناقصة ولا زايدة")
+          print("✅ pubspec انبنى من الكود نفسه")
           PY
-          echo "=== 5. جعل التطبيق يثبت حقيقي - اصلاح AndroidManifest ==="
+          echo "=== 5. جعل التطبيق يثبت حقيقي ==="
+          mkdir -p android/app/src/main
           cat > android/app/src/main/AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET"/>
               <uses-permission android:name="android.permission.RECORD_AUDIO"/>
               <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
               <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
-              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
               <uses-permission android:name="android.permission.CAMERA"/>
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
               <application android:label="واتساب الأكاديمي 🎓" android:name="${applicationName}" android:icon="@mipmap/ic_launcher" android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true">
@@ -182,25 +163,8 @@ jobs:
                   </activity>
                   <meta-data android:name="flutterEmbedding" android:value="2"/>
               </application>
-              <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>
           </manifest>
           XML
-          cat android/app/build.gradle.kts 2>/dev/null || cat android/app/build.gradle 2>/dev/null | head -n 60
-          python3 <<'PY'
-          import pathlib
-          # نضمن minSdk 21 و targetSdk 34 - عشان يثبت على كل الأجهزة
-          for fn in ["android/app/build.gradle.kts","android/app/build.gradle"]:
-              p = pathlib.Path(fn)
-              if p.exists():
-                  t = p.read_text(errors="ignore")
-                  t = t.replace("minSdk = 19","minSdk = 21").replace("minSdkVersion 19","minSdkVersion 21").replace("minSdkVersion 16","minSdkVersion 21")
-                  t = t.replace("targetSdk = 33","targetSdk = 34").replace("targetSdkVersion 33","targetSdkVersion 34")
-                  # نضمن applicationId ثابت - عشان التحديث يركب على نفس التطبيق
-                  if "applicationId" not in t:
-                      t = t.replace('namespace = "com.example.academic"', 'namespace = "com.academic.app"')
-                  p.write_text(t)
-                  print(f"✅ اصلحنا {fn}")
-          PY
           echo "=== 6. بناء حقيقي ==="
           rm -f pubspec.lock
           flutter pub get
@@ -209,9 +173,9 @@ jobs:
           flutter build apk --release --no-shrink
           ls -lh build/app/outputs/flutter-apk/
           mkdir -p /tmp/apk_out
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V53-healed.apk
-          echo "✅ تم البناء - APK جاهز للتحميل والتثبيت"
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V54-healed.apk
+          echo "✅ تم البناء - APK جاهز"
           ls -lh /tmp/apk_out/
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: academic-V53, path: /tmp/apk_out/*}
+        with: {name: academic-V54, path: /tmp/apk_out/*}
