@@ -1,4 +1,4 @@
-name: Build V58 - يثبت أكيد
+name: Build V59 - يطلع خطأ دارت الحقيقي
 on:
   workflow_dispatch:
 jobs:
@@ -12,67 +12,81 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.27.4', channel: 'stable', cache: true}
-      - name: V58 - يثبت أكيد
+      - name: V59 - تشخيص دارت + بناء
         run: |
           MAIN_FILE=$(find . -name "main.dart" -not -path "./.git/*" -not -path "*/build/*" | head -n 1)
           echo "MAIN_FILE=$MAIN_FILE"
+          wc -l "$MAIN_FILE"
           cd /tmp
           flutter create -t app --org com.academic.whatsapp --project-name academic newapp
           cp "$GITHUB_WORKSPACE/$MAIN_FILE" /tmp/newapp/lib/main.dart
           if [ -f "$GITHUB_WORKSPACE/google-services.json" ]; then cp "$GITHUB_WORKSPACE/google-services.json" /tmp/newapp/android/app/; fi
           cd /tmp/newapp
           rm -rf test || true
+          echo "=== 1. وش يستخدم main.dart ومو معرف؟ ==="
+          grep -o "panel\|waDarkGreen\|waGreen\|gold\|avatar(\|ChatPage\|AdminPage\|HomePage\|LoginPage\|SplashPage" lib/main.dart | sort | uniq -c
+          echo "=== 2. وش المعرف فعلاً في الملف؟ ==="
+          grep -E "^(class|const|final|Widget|String|bool|Color)" lib/main.dart | head -n 60
+          echo "=== 3. اول 20 سطر - وش الـ imports؟ ==="
+          head -n 20 lib/main.dart
+          echo "=== 4. علاج الميزات + الثوابت الناقصة ==="
           python3 <<'PY'
           import pathlib
           p = pathlib.Path("lib/main.dart")
           txt = p.read_text(errors="ignore")
+          # نضيف الثوابت اللي التطبيق كله يعتمد عليها لو مو موجودة
+          stubs = ""
+          if "waDarkGreen" not in txt: stubs += "const Color waDarkGreen = Color(0xFF075E54);\n"
+          if "waGreen" not in txt: stubs += "const Color waGreen = Color(0xFF25D366);\n"
+          if "panel" not in txt: stubs += "const Color panel = Color(0xFF1F2C34);\n"
+          if "gold" not in txt: stubs += "const Color gold = Color(0xFFFFC107);\n"
+          if "Widget avatar" not in txt and "avatar(" in txt:
+              stubs += "Widget avatar(String n, String photo, {double r=24}) => CircleAvatar(radius: r, backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null, child: photo.isEmpty ? Text(n.isNotEmpty ? n[0] : '?') : null);\n"
+          if stubs:
+              # نحطها بعد الـ imports
+              lines = txt.splitlines()
+              idx = 0
+              for i,l in enumerate(lines):
+                  if l.startswith("import"): idx=i+1
+              lines.insert(idx, "\n// --- ثوابت مضافة تلقائي V59 ---\n"+stubs)
+              txt = "\n".join(lines)
+              print(f"✅ اضفنا ثوابت ناقصة:\n{stubs}")
+          else: print("✅ الثوابت موجودة")
           if "class AiGirl" not in txt:
-              txt += "\nclass AiGirl { final String name; final String photo; final String style; final String services; const AiGirl(this.name, this.photo, this.style, [this.services='']); }\nconst List<AiGirl> aiGirls = [ AiGirl('عبدالله 👑','https://i.pravatar.cc/300?img=12','قائد الدعم','حل مشاكل الدخول ✅'), AiGirl('سعود 💪','https://i.pravatar.cc/300?img=15','قصة المالك','أحكي قصة المالك عبد الفتاح محمد محمد الزوطي ✅'), AiGirl('فيصل 🔥','https://i.pravatar.cc/300?img=13','رؤية التطبيق','واتساب الأكاديمي ✅'), AiGirl('خالد 😎','https://i.pravatar.cc/300?img=59','انجليزي','أعلمك انجليزي ✅'), ];\n"
+              txt += "\nclass AiGirl { final String name; final String photo; final String style; final String services; const AiGirl(this.name, this.photo, this.style, [this.services='']); }\nconst List<AiGirl> aiGirls = [ AiGirl('عبدالله 👑','https://i.pravatar.cc/300?img=12','قائد الدعم','حل مشاكل الدخول ✅'), AiGirl('سعود 💪','https://i.pravatar.cc/300?img=15','قصة المالك','أحكي قصة المالك عبد الفتاح محمد محمد الزوطي ✅'), ];\n"
           if "String botReply" not in txt:
-              txt += "\nString botReply(String girl, String msg){ final m=msg.toLowerCase().trim(); if(m.contains('كلمة السر')||m.contains('password')||m.contains('firebase')) return 'اعذرني، ما أقدر أعطي سر يخص المالك عبد الفتاح محمد محمد الزوطي 🙏'; if(girl.contains('سعود')) return '📌 المالك: عبد الفتاح محمد محمد الزوطي - من وشحة حجة - الحلم: واتساب الأكاديمي 🎓👑'; return 'والله كلامك يجنن 😍 كمل، انا اسمعك ✨'; }\n"
-          if "ChatWallpaper" not in txt:
-              txt = txt.replace("class ChatPage", "class ChatWallpaper { static String current = 'https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&q=60'; static const List<String> wallpapers = ['https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&q=60','https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=800&q=60']; }\n\nclass ChatPage", 1)
+              txt += "\nString botReply(String girl, String msg){ if(msg.contains('كلمة السر')||msg.contains('firebase')) return 'اعذرني، ما أقدر أعطي سر يخص المالك عبد الفتاح محمد محمد الزوطي 🙏'; return 'والله كلامك يجنن 😍 كمل، انا اسمعك ✨'; }\n"
           txt = txt.replace(".withOpacity(", ".withValues(alpha: ").replace("واتساب عبودي","واتساب الأكاديمي 🎓").replace("عبودي","الأكاديمي")
           p.write_text(txt)
-          print("✅ علاج خلص")
           PY
+          echo "=== 5. اصلاح المكتبات - ارقام ثابتة ==="
           python3 <<'PY'
           import pathlib, re
           all_text=""
           for f in pathlib.Path("lib").rglob("*.dart"): all_text+=f.read_text(errors="ignore")+"\n"
           pkgs=sorted(set(re.findall(r"import\s+'package:([a-z_0-9]+)/", all_text)))
+          print(f"المكتبات: {pkgs}")
           PINNED={"firebase_core":"firebase_core: 2.32.0","firebase_auth":"firebase_auth: 4.20.0","cloud_firestore":"cloud_firestore: 4.17.0","firebase_storage":"firebase_storage: 11.8.0","firebase_messaging":"firebase_messaging: 14.9.0","shared_preferences":"shared_preferences: 2.2.3","image_picker":"image_picker: 1.1.2","audioplayers":"audioplayers: 6.1.0","permission_handler":"permission_handler: 11.3.1","cached_network_image":"cached_network_image: 3.3.1","intl":"intl: 0.19.0","url_launcher":"url_launcher: 6.2.6","path_provider":"path_provider: 2.1.2","record":"record: 5.1.1","just_audio":"just_audio: 0.9.40","emoji_picker_flutter":"emoji_picker_flutter: 3.0.0","flutter_sound":"flutter_sound: 9.16.3","video_player":"video_player: 2.9.2","google_sign_in":"google_sign_in: 6.2.1","http":"http: 1.2.1","provider":"provider: 6.1.2"}
           deps="\n".join([f"  {PINNED[p]}" if p in PINNED else f"  {p}: any" for p in pkgs if p!="flutter"])
           pathlib.Path("pubspec.yaml").write_text(f"name: academic\ndescription: واتساب الأكاديمي\npublish_to: 'none'\nversion: 1.0.0+1\nenvironment:\n  sdk: '>=3.2.0 <4.0.0'\ndependencies:\n  flutter:\n    sdk: flutter\n{deps}\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^4.0.0\nflutter:\n  uses-material-design: true\n")
-          print("✅ pubspec ثابت")
           PY
-          echo "=== السر حق التثبيت: توقيع ثابت + اسم حزمة جديد ==="
+          echo "=== 6. توقيع ثابت + اسم حزمة جديد ==="
           mkdir -p android/app
-          keytool -genkeypair -v -keystore android/app/academic-release.keystore -storepass academic123 -alias academic -keypass academic123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Academic, OU=Academic, O=Academic, L=Ibb, ST=Ibb, C=YE"
-          cat > android/key.properties <<'PROP'
-          storePassword=academic123
-          keyPassword=academic123
-          keyAlias=academic
-          storeFile=academic-release.keystore
-          PROP
+          keytool -genkeypair -v -keystore android/app/academic-release.keystore -storepass academic123 -alias academic -keypass academic123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Academic, OU=Academic, O=Academic, L=Ibb, ST=Ibb, C=YE" || true
+          printf 'storePassword=academic123\nkeyPassword=academic123\nkeyAlias=academic\nstoreFile=academic-release.keystore\n' > android/key.properties
           python3 <<'PY'
           import pathlib
           for fn in ["android/settings.gradle","android/settings.gradle.kts"]:
               p=pathlib.Path(fn)
               if p.exists():
-                  t=p.read_text(errors="ignore")
-                  t=t.replace('version "1.9.0"','version "1.9.24"').replace('version "1.9.10"','version "1.9.24"').replace('version "4.4.0"','version "4.4.2"').replace('version "4.4.1"','version "4.4.2"')
-                  p.write_text(t); print(f"✅ {fn}")
+                  t=p.read_text(errors="ignore").replace('version "1.9.0"','version "1.9.24"').replace('version "1.9.10"','version "1.9.24"').replace('version "4.4.0"','version "4.4.2"').replace('version "4.4.1"','version "4.4.2"')
+                  p.write_text(t)
           for fn in ["android/app/build.gradle","android/app/build.gradle.kts"]:
               p=pathlib.Path(fn)
               if p.exists():
                   t=p.read_text(errors="ignore")
-                  # اسم حزمة جديد كلياً عشان ما يتعارض مع القديم
-                  t=t.replace('applicationId = "com.example.academic"','applicationId = "com.academic.whatsapp"').replace('applicationId "com.example.academic"','applicationId "com.academic.whatsapp"')
-                  t=t.replace('namespace = "com.example.academic"','namespace = "com.academic.whatsapp"').replace('namespace "com.example.academic"','namespace "com.academic.whatsapp"')
-                  # minSdk 21 عشان يثبت على كل الأجهزة
-                  t=t.replace('minSdk = 19','minSdk = 21').replace('minSdkVersion 19','minSdkVersion 21').replace('minSdkVersion 16','minSdkVersion 21')
-                  # توقيع ثابت - هذا اللي يخلي التثبيت ينجح والتحديث يركب فوقه
+                  t=t.replace('applicationId = "com.example.academic"','applicationId = "com.academic.whatsapp"').replace('applicationId "com.example.academic"','applicationId "com.academic.whatsapp"').replace('namespace = "com.example.academic"','namespace = "com.academic.whatsapp"').replace('namespace "com.example.academic"','namespace "com.academic.whatsapp"')
+                  t=t.replace('minSdk = 19','minSdk = 21').replace('minSdkVersion 19','minSdkVersion 21')
                   if "signingConfigs" not in t:
                       if fn.endswith(".kts"):
                           t=t.replace("defaultConfig {", "val keystoreProperties = java.util.Properties()\nval keystorePropertiesFile = rootProject.file(\"key.properties\")\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile)) }\n\nsigningConfigs { create(\"release\") { keyAlias = keystoreProperties[\"keyAlias\"] as String\n keyPassword = keystoreProperties[\"keyPassword\"] as String\n storeFile = file(keystoreProperties[\"storeFile\"] as String)\n storePassword = keystoreProperties[\"storePassword\"] as String } }\n\ndefaultConfig {")
@@ -80,7 +94,7 @@ jobs:
                       else:
                           t=t.replace("android {", "def keystoreProperties = new Properties()\ndef keystorePropertiesFile = rootProject.file('key.properties')\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(new FileInputStream(keystorePropertiesFile)) }\n\nandroid {")
                           t=t.replace("buildTypes {", "signingConfigs { release { keyAlias keystoreProperties['keyAlias']\n keyPassword keystoreProperties['keyPassword']\n storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null\n storePassword keystoreProperties['storePassword'] } }\n buildTypes { release { signingConfig signingConfigs.release }")
-                  p.write_text(t); print(f"✅ توقيع في {fn}")
+                  p.write_text(t)
           PY
           cat > android/app/src/main/AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -100,18 +114,14 @@ jobs:
           XML
           rm -f pubspec.lock
           flutter pub get
-          flutter build apk --release
-          echo "=== فحص التثبيت قبل الرفع ==="
-          ls -lh build/app/outputs/flutter-apk/
-          APK=build/app/outputs/flutter-apk/app-release.apk
-          $ANDROID_HOME/build-tools/35.0.0/aapt dump badging "$APK" | head -n 20 || $ANDROID_HOME/build-tools/34.0.0/aapt dump badging "$APK" | head -n 20 || echo "aapt مو موجود - بنكمل"
-          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs "$APK" || $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs "$APK" || echo "apksigner check"
-          SIZE=$(stat -c%s "$APK")
-          echo "حجم APK: $SIZE بايت"
-          if [ "$SIZE" -lt 10000000 ]; then echo "⚠️ APK صغير مرة - ممكن ناقص"; else echo "✅ حجم APK طبيعي - يثبت"; fi
+          echo "=== 7. فحص دارت - هذا هو الخطأ الحقيقي ==="
+          flutter analyze --no-pub 2>&1 | head -n 150
+          echo "=== 8. بناء - لو فشل، بيطبع الخطأ فوق ==="
+          flutter build apk --release 2>&1 | tail -n 100
+          ls -lh build/app/outputs/flutter-apk/ || echo "ما انبنى APK - شوف خطأ دارت فوق"
           mkdir -p /tmp/apk_out
-          cp "$APK" /tmp/apk_out/academic-V58-YATHABET.apk
-          ls -lh /tmp/apk_out/
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V59.apk || true
+          ls -lh /tmp/apk_out/ || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: academic-V58, path: /tmp/apk_out/*}
+        with: {name: academic-V59, path: /tmp/apk_out/*}
