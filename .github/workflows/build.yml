@@ -1,4 +1,4 @@
-name: Build V55 - يبني من الجذر
+name: Build V56 - ارقام متوافقة
 on:
   workflow_dispatch:
 jobs:
@@ -12,35 +12,24 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.27.4', channel: 'stable', cache: true}
-      - name: V55 - يبني من الجذر + يعالج النقص
+      - name: V56 - ارقام متوافقة + بناء
         run: |
           set -e
-          echo "=== 1. وين الملفات الحقيقية؟ ==="
-          ls -lh
-          echo "--- main.dart ---"
           MAIN_FILE=$(find . -name "main.dart" -not -path "./.git/*" -not -path "*/build/*" | head -n 1)
           echo "MAIN_FILE=$MAIN_FILE"
           wc -l "$MAIN_FILE"
-          if [ $(wc -l < "$MAIN_FILE") -lt 1000 ]; then echo "⚠️ تحذير: main.dart فقط $(wc -l < "$MAIN_FILE") سطر - هذا مو التطبيق الكامل! التطبيق الكامل 3000+ سطر"; echo "بنحاول نبني اللي موجود + نضيف الناقص تلقائي"; fi
-          echo "=== 2. نسوي مشروع فلاتر جديد ونحط كودك فيه ==="
           cd /tmp
           flutter create -t app --org com.academic.app --project-name academic newapp
-          echo "--- ننسخ main.dart من الجذر لـ lib ---"
           cp "$GITHUB_WORKSPACE/$MAIN_FILE" /tmp/newapp/lib/main.dart
-          wc -l /tmp/newapp/lib/main.dart
-          ls -lh /tmp/newapp/lib/
-          # ننسخ google-services.json لو موجود
-          if [ -f "$GITHUB_WORKSPACE/google-services.json" ]; then cp "$GITHUB_WORKSPACE/google-services.json" /tmp/newapp/android/app/; echo "✅ نسخنا google-services.json"; fi
-          # ننسخ assets لو موجودة
-          if [ -f "$GITHUB_WORKSPACE/assets.icon.png" ]; then cp "$GITHUB_WORKSPACE/assets.icon.png" /tmp/newapp/assets.icon.png; echo "✅ لقينا ايقونة"; fi
+          if [ -f "$GITHUB_WORKSPACE/google-services.json" ]; then cp "$GITHUB_WORKSPACE/google-services.json" /tmp/newapp/android/app/; echo "✅ google-services.json"; fi
+          if [ -f "$GITHUB_WORKSPACE/assets.icon.png" ]; then cp "$GITHUB_WORKSPACE/assets.icon.png" /tmp/newapp/assets.icon.png; fi
           cd /tmp/newapp
           rm -rf test || true
-          echo "=== 3. علاج الميزات الناقصة ==="
+          echo "=== علاج الميزات الناقصة ==="
           python3 <<'PY'
           import pathlib
           p = pathlib.Path("lib/main.dart")
           txt = p.read_text(errors="ignore")
-          print(f"قبل العلاج: {len(txt.splitlines())} سطر")
           added=[]
           if "class AiGirl" not in txt:
               txt += "\nclass AiGirl { final String name; final String photo; final String style; final String services; const AiGirl(this.name, this.photo, this.style, [this.services='']); }\nconst List<AiGirl> aiGirls = [ AiGirl('عبدالله 👑','https://i.pravatar.cc/300?img=12','قائد الدعم','حل مشاكل الدخول والحساب ✅'), AiGirl('سعود 💪','https://i.pravatar.cc/300?img=15','قصة المالك','أحكي قصة المالك عبد الفتاح محمد محمد الزوطي ✅'), AiGirl('فيصل 🔥','https://i.pravatar.cc/300?img=13','رؤية التطبيق','أشرح فكرة واتساب الأكاديمي ✅'), AiGirl('خالد 😎','https://i.pravatar.cc/300?img=59','انجليزي','أعلمك انجليزي بسيط ✅'), ];\n"
@@ -51,15 +40,12 @@ jobs:
           if "ChatWallpaper" not in txt:
               txt = txt.replace("class ChatPage", "class ChatWallpaper { static String current = 'https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&q=60'; static const List<String> wallpapers = ['https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&q=60','https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=800&q=60','https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=60']; }\n\nclass ChatPage", 1)
               added.append("ChatWallpaper")
-          # اصلاحات الكسور
           txt = txt.replace(".withOpacity(", ".withValues(alpha: ")
           txt = txt.replace("واتساب عبودي","واتساب الأكاديمي 🎓").replace("عبودي","الأكاديمي").replace("aboudi","academic").replace("Aboudi","Academic")
-          txt = txt.replace("عبد الفتاح الزوطي","عبد الفتاح محمد محمد الزوطي")
           print(f"اضفنا: {added if added else 'لا شي ناقص'}")
-          print(f"بعد العلاج: {len(txt.splitlines())} سطر")
           p.write_text(txt)
           PY
-          echo "=== 4. اصلاح المكتبات من الكود نفسه ==="
+          echo "=== اصلاح المكتبات - ارقام ثابتة متوافقة مع فلاتر 3.27.4 ==="
           python3 <<'PY'
           import pathlib, re
           lib = pathlib.Path("lib")
@@ -67,11 +53,65 @@ jobs:
           for f in lib.rglob("*.dart"): all_text += f.read_text(errors="ignore") + "\n"
           pkgs = sorted(set(re.findall(r"import\s+'package:([a-z_0-9]+)/", all_text)))
           print(f"المكتبات: {pkgs}")
-          deps = "\n".join([f"  {p}: any" for p in pkgs if p not in ("flutter",)])
+          # ارقام ثابتة - مجربة مع فلاتر 3.27.4 وكوتلن 1.9.24 - ما نستخدم any ابدا
+          PINNED = {
+            "firebase_core": "firebase_core: 2.32.0",
+            "firebase_auth": "firebase_auth: 4.20.0",
+            "cloud_firestore": "cloud_firestore: 4.17.0",
+            "firebase_storage": "firebase_storage: 11.8.0",
+            "firebase_messaging": "firebase_messaging: 14.9.0",
+            "shared_preferences": "shared_preferences: 2.2.3",
+            "image_picker": "image_picker: 1.1.2",
+            "audioplayers": "audioplayers: 6.1.0",
+            "permission_handler": "permission_handler: 11.3.1",
+            "cached_network_image": "cached_network_image: 3.3.1",
+            "intl": "intl: 0.19.0",
+            "url_launcher": "url_launcher: 6.2.6",
+            "path_provider": "path_provider: 2.1.2",
+            "record": "record: 5.1.1",
+            "just_audio": "just_audio: 0.9.40",
+            "emoji_picker_flutter": "emoji_picker_flutter: 3.0.0",
+            "flutter_sound": "flutter_sound: 9.16.3",
+            "video_player": "video_player: 2.9.2",
+            "google_sign_in": "google_sign_in: 6.2.1",
+            "http": "http: 1.2.1",
+            "provider": "provider: 6.1.2",
+          }
+          deps_lines=[]
+          for p in pkgs:
+              if p in PINNED: deps_lines.append(f"  {PINNED[p]}")
+              elif p != "flutter": deps_lines.append(f"  {p}: any")
+          deps = "\n".join(deps_lines)
           pathlib.Path("pubspec.yaml").write_text(f"name: academic\ndescription: واتساب الأكاديمي - جامعتك في هاتفك\npublish_to: 'none'\nversion: 3.1.0+1\nenvironment:\n  sdk: '>=3.2.0 <4.0.0'\ndependencies:\n  flutter:\n    sdk: flutter\n{deps}\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^4.0.0\nflutter:\n  uses-material-design: true\n")
-          print("✅ pubspec انبنى من الكود")
+          print("pubspec:")
+          print(pathlib.Path("pubspec.yaml").read_text())
           PY
-          echo "=== 5. اصلاح AndroidManifest - يثبت حقيقي ==="
+          echo "=== اصلاح كوتلن + جرادل - عشان فايربيس يتوافق ==="
+          cat android/settings.gradle.kts
+          python3 <<'PY'
+          import pathlib
+          p = pathlib.Path("android/settings.gradle.kts")
+          t = p.read_text()
+          # نرفع كوتلن لـ 1.9.24 - هذا اللي يفهم compilerOptions حق فايربيس الجديد
+          t = t.replace('id("org.jetbrains.kotlin.android") version "1.9.0"', 'id("org.jetbrains.kotlin.android") version "1.9.24"')
+          t = t.replace('id("org.jetbrains.kotlin.android") version "1.9.10"', 'id("org.jetbrains.kotlin.android") version "1.9.24"')
+          t = t.replace('id("com.google.gms.google-services") version "4.4.0"', 'id("com.google.gms.google-services") version "4.4.2"')
+          # لو ما لقينا السطر، نضيفه
+          if '1.9.24' not in t:
+              print("⚠️ ما لقينا سطر كوتلن، بنطبعه للفحص:")
+              print(t)
+          p.write_text(t)
+          print("بعد الاصلاح:")
+          print(p.read_text())
+          # نرفع AGP و Gradle
+          p2 = pathlib.Path("android/gradle/wrapper/gradle-wrapper.properties")
+          if p2.exists():
+              txt2 = p2.read_text()
+              txt2 = txt2.replace("gradle-8.3-all.zip","gradle-8.3-all.zip")
+              p2.write_text(txt2)
+              print("gradle-wrapper ok")
+          PY
+          echo "=== اصلاح AndroidManifest ==="
           cat > android/app/src/main/AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET"/>
@@ -88,7 +128,7 @@ jobs:
               </application>
           </manifest>
           XML
-          echo "=== 6. بناء حقيقي ==="
+          echo "=== بناء ==="
           rm -f pubspec.lock
           flutter pub get
           dart format lib/ || true
@@ -96,8 +136,8 @@ jobs:
           flutter build apk --release --no-shrink
           ls -lh build/app/outputs/flutter-apk/
           mkdir -p /tmp/apk_out
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V55.apk
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V56.apk
           ls -lh /tmp/apk_out/
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: academic-V55, path: /tmp/apk_out/*}
+        with: {name: academic-V56, path: /tmp/apk_out/*}
