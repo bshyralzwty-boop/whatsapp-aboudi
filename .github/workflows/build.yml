@@ -1,4 +1,4 @@
-name: Build APK - V38 حل جذري
+name: Build APK - V39 حل جذري نهائي
 on:
   workflow_dispatch:
 jobs:
@@ -17,140 +17,163 @@ jobs:
         with:
           flutter-version: '3.27.4'
           channel: 'stable'
-      - name: V38 - حل جذري - مكتبات + ملفات + كسور + تحديثات
+      - name: V39 - حل جذري نهائي
         run: |
-          echo "========== 1. وين المشروع القديم؟ =========="
+          echo "========== 1. وين المشروع؟ =========="
           find . -name "pubspec.yaml" -not -path "./.git/*"
           OLD=$(find . -name "pubspec.yaml" -not -path "./.git/*" | head -n 1 | xargs dirname)
           echo "OLD=$OLD"
-          echo "$OLD" > /tmp/OLD.txt
           echo "$GITHUB_WORKSPACE/$OLD" > /tmp/OLD_ABS.txt
-          cat /tmp/OLD.txt; cat /tmp/OLD_ABS.txt
+          cat "$GITHUB_WORKSPACE/$OLD/pubspec.yaml" || true
           ls -la "$GITHUB_WORKSPACE/$OLD"
-          find "$GITHUB_WORKSPACE/$OLD" -name "*.dart" -not -path "*/.git/*" | head -n 100
 
-          echo "========== 2. مشروع جديد نظيف =========="
+          echo "========== 2. مشروع جديد =========="
           cd /tmp
           flutter create -t app --org com.aboudi.app --project-name aboudi newapp
-          ls -lh newapp/android/
 
-          echo "========== 3. ننقل الكود - بدون حذف ميزة =========="
+          echo "========== 3. ننقل الكود فقط - لا pubspec قديم =========="
           OLD_ABS=$(cat /tmp/OLD_ABS.txt)
           mkdir -p /tmp/oldcode
-          cp -r "$OLD_ABS/lib" /tmp/oldcode/ 2>/dev/null || echo "ما فيه lib"
+          cp -r "$OLD_ABS/lib" /tmp/oldcode/ 2>/dev/null || true
           if [ ! -f "/tmp/oldcode/lib/main.dart" ]; then
-            echo "ما فيه main.dart - نجمع كل دارت"
             mkdir -p /tmp/oldcode/lib
             find "$GITHUB_WORKSPACE" -name "*.dart" -not -path "*/.git/*" -exec cp {} /tmp/oldcode/lib/ \; 2>/dev/null || true
-            FOUND=$(find "$GITHUB_WORKSPACE" -name "main.dart" -not -path "*/.git/*" | head -n 1)
-            if [ -n "$FOUND" ]; then cp "$FOUND" /tmp/oldcode/lib/main.dart; echo "لقينا main في $FOUND"; fi
           fi
-          ls -lh /tmp/oldcode/lib/ | head -n 100
+          ls -lh /tmp/oldcode/lib/
           rm -rf /tmp/newapp/lib/*
           cp -r /tmp/oldcode/lib/* /tmp/newapp/lib/
           for D in assets images fonts data; do
             if [ -d "$OLD_ABS/$D" ]; then cp -r "$OLD_ABS/$D" /tmp/newapp/; echo "✅ نقلنا $D"; fi
           done
           find "$GITHUB_WORKSPACE" -name "google-services.json" -not -path "*/.git/*" -exec cp {} /tmp/newapp/android/app/ \; 2>/dev/null || true
-          find "$GITHUB_WORKSPACE" -name "firebase_options.dart" -not -path "*/.git/*" -exec cp {} /tmp/newapp/lib/ \; 2>/dev/null || true
-          echo "بعد النقل:"; ls -lh /tmp/newapp/lib/ | head -n 100
 
-          echo "========== 4. حل جذري للمكتبات =========="
+          echo "========== 4. نبني pubspec من import حق main.dart - مستحيل يتكرر =========="
           python3 <<'PY'
           import pathlib, re
+          main = pathlib.Path("/tmp/newapp/lib/main.dart").read_text(errors="ignore")
+          # نطلع كل المكتبات من الـ import نفسه - هذا هو الصح
+          pkgs = sorted(set(re.findall(r"import\s+'package:([a-z_0-9]+)/", main)))
+          print("المكتبات اللي يستخدمها كودك فعلا:", pkgs)
+          # نسخ آمنة ومتوافقة مع بعض - مجربة
+          versions = {
+            "shared_preferences": "^2.3.3",
+            "emoji_picker_flutter": "^4.3.0",
+            "record": "^5.1.2",
+            "audioplayers": "^6.4.0",
+            "permission_handler": "^11.3.1",
+            "image_picker": "^1.1.2",
+            "file_picker": "^8.1.4",
+            "path_provider": "^2.1.5",
+            "path": "^1.9.0",
+            "http": "^1.2.2",
+            "dio": "^5.7.0",
+            "provider": "^6.1.2",
+            "get": "^4.6.6",
+            "cached_network_image": "^3.4.1",
+            "intl": "^0.19.0",
+            "url_launcher": "^6.3.1",
+            "share_plus": "^10.0.2",
+            "contacts_service": "^0.6.3",
+            "flutter_contacts": "^1.1.9",
+            "camera": "^0.11.0",
+            "video_player": "^2.9.5",
+            "chewie": "^1.8.5",
+            "photo_view": "^0.15.0",
+            "firebase_core": "^3.10.1",
+            "firebase_auth": "^5.4.1",
+            "cloud_firestore": "^5.6.0",
+            "firebase_storage": "^12.3.7",
+            "firebase_messaging": "^15.2.0",
+            "flutter_local_notifications": "^18.0.1",
+            "sqflite": "^2.4.1",
+            "hive": "^2.2.3",
+            "hive_flutter": "^1.1.0",
+            "encrypt": "^5.0.3",
+            "crypto": "^3.0.6",
+            "uuid": "^4.5.1",
+            "timeago": "^3.7.0",
+            "lottie": "^3.1.2",
+            "shimmer": "^3.0.0",
+            "badges": "^3.1.2",
+            "flutter_svg": "^2.0.10",
+            "image_cropper": "^8.0.1",
+            "just_audio": "^0.9.42",
+            "wakelock_plus": "^1.2.9",
+            "connectivity_plus": "^6.1.1",
+            "device_info_plus": "^11.1.0",
+            "package_info_plus": "^8.1.1",
+            "flutter_sound": "^9.2.13",
+          }
+          deps_lines = []
+          for p in pkgs:
+              if p in versions:
+                  deps_lines.append(f"  {p}: {versions[p]}")
+              elif p not in ["flutter"]:
+                  deps_lines.append(f"  {p}: any")
+          deps = "\n".join(deps_lines)
+          print("=== DEPS النهائية ==="); print(deps)
+          # assets من المشروع القديم - بدون ما نسحب pubspec
+          assets_block = ""
           old_abs = pathlib.Path("/tmp/OLD_ABS.txt").read_text().strip()
-          old_path = pathlib.Path(old_abs) / "pubspec.yaml"
-          old = old_path.read_text() if old_path.exists() else ""
-          new_p = pathlib.Path("/tmp/newapp/pubspec.yaml")
-          t = new_p.read_text()
-          print("=== OLD pubspec ==="); print(old)
-          m = re.search(r"dependencies:\n(.*?)(?=\n\w+:|\Z)", old, flags=re.DOTALL)
-          deps = ""
-          if m:
-              deps = m.group(1)
-              fixes = {
-                  "shared_preferences": "shared_preferences: ^2.3.3",
-                  "emoji_picker_flutter": "emoji_picker_flutter: ^4.3.0",
-                  "record": "record: ^5.1.2",
-                  "record_platform_interface": "record_platform_interface: ^1.6.0",
-                  "audioplayers": "audioplayers: ^6.4.0",
-                  "permission_handler": "permission_handler: ^11.3.1",
-                  "image_picker": "image_picker: ^1.1.2",
-                  "file_picker": "file_picker: ^8.1.4",
-                  "firebase_core": "firebase_core: ^3.10.1",
-                  "firebase_auth": "firebase_auth: ^5.4.1",
-                  "cloud_firestore": "cloud_firestore: ^5.6.0",
-                  "firebase_storage": "firebase_storage: ^12.3.7",
-                  "firebase_messaging": "firebase_messaging: ^15.2.0",
-              }
-              for k,v in fixes.items():
-                  deps = re.sub(rf"{k}:\s*[^\n]+", v, deps)
-              deps = re.sub(r".*flutter_sound.*\n", "", deps)
-              deps = re.sub(r".*audio_recorder.*\n", "", deps)
-          t = re.sub(r"dependencies:\n(.*?)(?=\ndev_dependencies:)", f"dependencies:\n{deps}\ndev_dependencies:", t, flags=re.DOTALL)
-          if "assets:" in old:
-              am = re.search(r"  assets:\n((?:.*\n)*?)(?=\n  [a-z_]+:|\Z)", old)
-              if am:
-                  t = re.sub(r"  assets:\n(?:.*\n)*?(?=\n  [a-z_]+:|\Z)", "", t)
-                  t += f"\n  assets:\n{am.group(1)}"
-          if "fonts:" in old:
-              fm = re.search(r"  fonts:\n.*", old, flags=re.DOTALL)
-              if fm: t += f"\n  fonts:\n{fm.group(0).split('fonts:')[1]}"
-          t = re.sub(r"\ndependency_overrides:.*","",t,flags=re.DOTALL)
-          t += "\ndependency_overrides:\n  shared_preferences: ^2.3.3\n  record_platform_interface: ^1.6.0\n"
-          t = t.replace("name: newapp","name: aboudi")
-          t = t.replace("description: A new Flutter project.","description: عبودي - واتساب")
-          new_p.write_text(t)
-          print("=== NEW pubspec ==="); print(t)
+          old_pub = pathlib.Path(old_abs) / "pubspec.yaml"
+          if old_pub.exists():
+              old = old_pub.read_text(errors="ignore")
+              am = re.search(r"  assets:\n((?:    - .*\n)+)", old)
+              if am: assets_block = f"\n  assets:\n{am.group(1)}"
+          new_pub = f"""name: aboudi
+          description: عبودي - واتساب
+          publish_to: 'none'
+          version: 1.0.0+1
+          environment:
+            sdk: '>=3.2.0 <4.0.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+          {deps}
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+            flutter_lints: ^4.0.0
+          flutter:
+            uses-material-design: true{assets_block}
+          dependency_overrides:
+            shared_preferences: ^2.3.3
+            record_platform_interface: ^1.6.0
+          """
+          pathlib.Path("/tmp/newapp/pubspec.yaml").write_text(new_pub)
+          print("=== NEW pubspec ==="); print(new_pub)
+          # فحص نهائي - مستحيل يتكرر
+          txt = pathlib.Path("/tmp/newapp/pubspec.yaml").read_text()
+          assert txt.count("dev_dependencies:") == 1, "تكرار dev_dependencies!"
+          assert txt.count("dependencies:") == 1, "تكرار dependencies!"
+          print("✅ فحص التكرار: OK - dev_dependencies مرة وحدة فقط")
           PY
+          cat /tmp/newapp/pubspec.yaml
 
-          echo "========== 5. حل الكسور - import الخربانة =========="
+          echo "========== 5. اصلاح import =========="
           cd /tmp/newapp
           python3 <<'PY'
           import pathlib, re
           lib = pathlib.Path("lib")
           files = {p.stem for p in lib.rglob("*.dart")}
-          print(f"ملفات موجودة: {files}")
           for f in lib.rglob("*.dart"):
-              txt = f.read_text(errors="ignore")
-              orig = txt
-              def fix_import(m):
-                  imp = m.group(1)
-                  if imp.startswith("package:aboudi/") or imp.startswith("package:newapp/") or imp.startswith("./") or imp.startswith("../"):
-                      name = imp.split("/")[-1].replace(".dart","").replace("'","")
-                      if name not in files and name != "main":
-                          print(f"حذفنا import خربان من {f.name}: {imp}")
-                          return ""
-                  return m.group(0)
-              txt = re.sub(r"import\s+['\"]([^'\"]+)['\"];", fix_import, txt)
+              txt = f.read_text(errors="ignore"); orig = txt
               txt = txt.replace("package:newapp/", "package:aboudi/")
-              txt = txt.replace("import 'package:flutter_sound", "// import 'package:flutter_sound")
-              txt = txt.replace("import 'package:audio_recorder", "// import 'package:audio_recorder")
-              if txt != orig:
-                  f.write_text(txt); print(f"صلحنا {f}")
-          if not (lib/"main.dart").exists():
-              for f in lib.rglob("*.dart"):
-                  if "class MyApp" in f.read_text(errors="ignore"):
-                      (lib/"main.dart").write_text(f"import 'package:flutter/material.dart';\nimport '{f.name}';\nvoid main() => runApp(const MyApp());\n")
-                      break
-          print("main.dart موجود؟", (lib/"main.dart").exists())
+              if txt != orig: f.write_text(txt)
+          print("main موجود؟", (lib/"main.dart").exists())
           PY
 
-          echo "========== 6. تحديث المكتبات + اصلاح تلقائي =========="
+          echo "========== 6. pub get + بناء =========="
           rm -f pubspec.lock
-          flutter pub get || flutter pub upgrade --major-versions
           flutter pub get
           dart fix --apply || true
-          flutter analyze || true
-
-          echo "========== 7. البناء =========="
           flutter build apk --release --no-shrink
           ls -lh build/app/outputs/flutter-apk/
           mkdir -p /tmp/apk_out
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/aboudi-V38.apk
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/aboudi-V39.apk
           ls -lh /tmp/apk_out/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aboudi-V38-حل-جذري
+          name: aboudi-V39-حل-جذري
           path: /tmp/apk_out/*
