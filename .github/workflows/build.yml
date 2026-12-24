@@ -1,4 +1,4 @@
-name: Build V59 - يطلع خطأ دارت الحقيقي
+name: Build V60 - يا APK يا Failure واضح
 on:
   workflow_dispatch:
 jobs:
@@ -12,8 +12,9 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.27.4', channel: 'stable', cache: true}
-      - name: V59 - تشخيص دارت + بناء
+      - name: V60 - بناء حقيقي بدون كذب
         run: |
+          set -e
           MAIN_FILE=$(find . -name "main.dart" -not -path "./.git/*" -not -path "*/build/*" | head -n 1)
           echo "MAIN_FILE=$MAIN_FILE"
           wc -l "$MAIN_FILE"
@@ -23,19 +24,12 @@ jobs:
           if [ -f "$GITHUB_WORKSPACE/google-services.json" ]; then cp "$GITHUB_WORKSPACE/google-services.json" /tmp/newapp/android/app/; fi
           cd /tmp/newapp
           rm -rf test || true
-          echo "=== 1. وش يستخدم main.dart ومو معرف؟ ==="
-          grep -o "panel\|waDarkGreen\|waGreen\|gold\|avatar(\|ChatPage\|AdminPage\|HomePage\|LoginPage\|SplashPage" lib/main.dart | sort | uniq -c
-          echo "=== 2. وش المعرف فعلاً في الملف؟ ==="
-          grep -E "^(class|const|final|Widget|String|bool|Color)" lib/main.dart | head -n 60
-          echo "=== 3. اول 20 سطر - وش الـ imports؟ ==="
-          head -n 20 lib/main.dart
-          echo "=== 4. علاج الميزات + الثوابت الناقصة ==="
+          echo "=== علاج الثوابت الناقصة ==="
           python3 <<'PY'
           import pathlib
           p = pathlib.Path("lib/main.dart")
           txt = p.read_text(errors="ignore")
-          # نضيف الثوابت اللي التطبيق كله يعتمد عليها لو مو موجودة
-          stubs = ""
+          stubs=""
           if "waDarkGreen" not in txt: stubs += "const Color waDarkGreen = Color(0xFF075E54);\n"
           if "waGreen" not in txt: stubs += "const Color waGreen = Color(0xFF25D366);\n"
           if "panel" not in txt: stubs += "const Color panel = Color(0xFF1F2C34);\n"
@@ -43,15 +37,12 @@ jobs:
           if "Widget avatar" not in txt and "avatar(" in txt:
               stubs += "Widget avatar(String n, String photo, {double r=24}) => CircleAvatar(radius: r, backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null, child: photo.isEmpty ? Text(n.isNotEmpty ? n[0] : '?') : null);\n"
           if stubs:
-              # نحطها بعد الـ imports
-              lines = txt.splitlines()
-              idx = 0
+              lines=txt.splitlines(); idx=0
               for i,l in enumerate(lines):
                   if l.startswith("import"): idx=i+1
-              lines.insert(idx, "\n// --- ثوابت مضافة تلقائي V59 ---\n"+stubs)
-              txt = "\n".join(lines)
-              print(f"✅ اضفنا ثوابت ناقصة:\n{stubs}")
-          else: print("✅ الثوابت موجودة")
+              lines.insert(idx, "\n// --- ثوابت V60 ---\n"+stubs)
+              txt="\n".join(lines)
+              print(f"✅ اضفنا:\n{stubs}")
           if "class AiGirl" not in txt:
               txt += "\nclass AiGirl { final String name; final String photo; final String style; final String services; const AiGirl(this.name, this.photo, this.style, [this.services='']); }\nconst List<AiGirl> aiGirls = [ AiGirl('عبدالله 👑','https://i.pravatar.cc/300?img=12','قائد الدعم','حل مشاكل الدخول ✅'), AiGirl('سعود 💪','https://i.pravatar.cc/300?img=15','قصة المالك','أحكي قصة المالك عبد الفتاح محمد محمد الزوطي ✅'), ];\n"
           if "String botReply" not in txt:
@@ -59,7 +50,7 @@ jobs:
           txt = txt.replace(".withOpacity(", ".withValues(alpha: ").replace("واتساب عبودي","واتساب الأكاديمي 🎓").replace("عبودي","الأكاديمي")
           p.write_text(txt)
           PY
-          echo "=== 5. اصلاح المكتبات - ارقام ثابتة ==="
+          echo "=== مكتبات ثابتة ==="
           python3 <<'PY'
           import pathlib, re
           all_text=""
@@ -70,9 +61,9 @@ jobs:
           deps="\n".join([f"  {PINNED[p]}" if p in PINNED else f"  {p}: any" for p in pkgs if p!="flutter"])
           pathlib.Path("pubspec.yaml").write_text(f"name: academic\ndescription: واتساب الأكاديمي\npublish_to: 'none'\nversion: 1.0.0+1\nenvironment:\n  sdk: '>=3.2.0 <4.0.0'\ndependencies:\n  flutter:\n    sdk: flutter\n{deps}\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^4.0.0\nflutter:\n  uses-material-design: true\n")
           PY
-          echo "=== 6. توقيع ثابت + اسم حزمة جديد ==="
+          echo "=== توقيع + حزمة جديدة ==="
           mkdir -p android/app
-          keytool -genkeypair -v -keystore android/app/academic-release.keystore -storepass academic123 -alias academic -keypass academic123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Academic, OU=Academic, O=Academic, L=Ibb, ST=Ibb, C=YE" || true
+          keytool -genkeypair -v -keystore android/app/academic-release.keystore -storepass academic123 -alias academic -keypass academic123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Academic, OU=Academic, O=Academic, L=Ibb, ST=Ibb, C=YE"
           printf 'storePassword=academic123\nkeyPassword=academic123\nkeyAlias=academic\nstoreFile=academic-release.keystore\n' > android/key.properties
           python3 <<'PY'
           import pathlib
@@ -85,43 +76,4 @@ jobs:
               p=pathlib.Path(fn)
               if p.exists():
                   t=p.read_text(errors="ignore")
-                  t=t.replace('applicationId = "com.example.academic"','applicationId = "com.academic.whatsapp"').replace('applicationId "com.example.academic"','applicationId "com.academic.whatsapp"').replace('namespace = "com.example.academic"','namespace = "com.academic.whatsapp"').replace('namespace "com.example.academic"','namespace "com.academic.whatsapp"')
-                  t=t.replace('minSdk = 19','minSdk = 21').replace('minSdkVersion 19','minSdkVersion 21')
-                  if "signingConfigs" not in t:
-                      if fn.endswith(".kts"):
-                          t=t.replace("defaultConfig {", "val keystoreProperties = java.util.Properties()\nval keystorePropertiesFile = rootProject.file(\"key.properties\")\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile)) }\n\nsigningConfigs { create(\"release\") { keyAlias = keystoreProperties[\"keyAlias\"] as String\n keyPassword = keystoreProperties[\"keyPassword\"] as String\n storeFile = file(keystoreProperties[\"storeFile\"] as String)\n storePassword = keystoreProperties[\"storePassword\"] as String } }\n\ndefaultConfig {")
-                          t=t.replace("buildTypes {", "buildTypes { release { signingConfig = signingConfigs.getByName(\"release\") }")
-                      else:
-                          t=t.replace("android {", "def keystoreProperties = new Properties()\ndef keystorePropertiesFile = rootProject.file('key.properties')\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(new FileInputStream(keystorePropertiesFile)) }\n\nandroid {")
-                          t=t.replace("buildTypes {", "signingConfigs { release { keyAlias keystoreProperties['keyAlias']\n keyPassword keystoreProperties['keyPassword']\n storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null\n storePassword keystoreProperties['storePassword'] } }\n buildTypes { release { signingConfig signingConfigs.release }")
-                  p.write_text(t)
-          PY
-          cat > android/app/src/main/AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET"/>
-              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
-              <uses-permission android:name="android.permission.CAMERA"/>
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-              <application android:label="واتساب الأكاديمي 🎓" android:name="${applicationName}" android:icon="@mipmap/ic_launcher" android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true">
-                  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:theme="@style/LaunchTheme" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize">
-                      <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
-                      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-                  </activity>
-                  <meta-data android:name="flutterEmbedding" android:value="2"/>
-              </application>
-          </manifest>
-          XML
-          rm -f pubspec.lock
-          flutter pub get
-          echo "=== 7. فحص دارت - هذا هو الخطأ الحقيقي ==="
-          flutter analyze --no-pub 2>&1 | head -n 150
-          echo "=== 8. بناء - لو فشل، بيطبع الخطأ فوق ==="
-          flutter build apk --release 2>&1 | tail -n 100
-          ls -lh build/app/outputs/flutter-apk/ || echo "ما انبنى APK - شوف خطأ دارت فوق"
-          mkdir -p /tmp/apk_out
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V59.apk || true
-          ls -lh /tmp/apk_out/ || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: academic-V59, path: /tmp/apk_out/*}
+                  t=t.replace
