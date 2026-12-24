@@ -31,7 +31,7 @@ jobs:
           const Color waGreen = Color(0xFF25D366);
           const Color bgC = Color(0xFFECE5DD);
           const String ownerName = 'عبد الفتاح محمد محمد الزوطي';
-          const String supportPhone = '967777555555';
+          const String supportPhone = '967716119738';
           bool isOwner(String name) { return name.trim() == ownerName; }
           String hashPass(String p) { int h = 0; for (int i = 0; i < p.length; i++) { h = ((h * 31) + p.codeUnitAt(i)) & 0x7fffffff; } return h.toString(); }
           class AcademicApp extends StatelessWidget {
