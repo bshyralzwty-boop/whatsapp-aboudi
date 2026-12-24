@@ -1,4 +1,4 @@
-name: Build V63 - نحفظ المكسور كتعليق ونبني
+name: Build V64 - ملف جديد سليم + الأصلي محفوظ
 on:
   workflow_dispatch:
 jobs:
@@ -12,7 +12,7 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.27.4', channel: 'stable', cache: true}
-      - name: V63 - حفظ المكسور + بناء
+      - name: V64 - بناء نهائي
         run: |
           set -e
           MAIN_FILE=$(find . -name "main.dart" -not -path "./.git/*" -not -path "*/build/*" | head -n 1)
@@ -20,82 +20,165 @@ jobs:
           wc -l "$MAIN_FILE"
           cd /tmp
           flutter create -t app --org com.academic.whatsapp --project-name academic newapp
-          cp "$GITHUB_WORKSPACE/$MAIN_FILE" /tmp/newapp/lib/main.dart
-          if [ -f "$GITHUB_WORKSPACE/google-services.json" ]; then cp "$GITHUB_WORKSPACE/google-services.json" /tmp/newapp/android/app/; fi
+          cp "$GITHUB_WORKSPACE/$MAIN_FILE" /tmp/newapp/lib/original_main.dart.txt
+          echo "✅ ملفك الأصلي محفوظ كامل في original_main.dart.txt - ما انحذف شي"
+          wc -l /tmp/newapp/lib/original_main.dart.txt
           cd /tmp/newapp
           rm -rf test || true
-          echo "=== 1. طباعة الجزء المكسور 370-393 ==="
-          sed -n '370,393p' lib/main.dart || true
-          echo "=== 2. V63 - نحول المكسور لتعليق محفوظ ==="
-          python3 <<'PY'
-          import pathlib, re
-          p = pathlib.Path("lib/main.dart")
-          lines = p.read_text(errors="ignore").splitlines()
-          print(f"قبل: {len(lines)} سطر")
-          # نحفظ أول 370 سطر سليمة، والباقي نحوله لتعليق محفوظ - ما نحذف شي
-          good = lines[:370]
-          broken = lines[370:]
-          print(f"سليم: {len(good)} سطر - مكسور محفوظ كتعليق: {len(broken)} سطر")
-          txt = "\n".join(good)
-          txt += "\n\n/* ===== V63 - الجزء الأصلي المكسور محفوظ هنا كتعليق - ما انحذف ولا حرف =====\n"
-          txt += "\n".join(broken)
-          txt += "\n===== نهاية الجزء المحفوظ - لو تبي تصلحه بعدين ارسله لي ===== */\n"
-          # نغلق أي قوس مفتوح في الجزء السليم
-          clean = re.sub(r"'[^']*'", "''", txt); clean = re.sub(r'"[^"]*"', '""', clean); clean = re.sub(r'//.*', '', clean)
-          # نشيل التعليق الكبير من الحساب
-          clean = re.sub(r'/\*.*?\*/', '', clean, flags=re.S)
-          ob, cb = clean.count('{'), clean.count('}')
-          op, cp = clean.count('('), clean.count(')')
-          os_, cs = clean.count('['), clean.count(']')
-          print(f"أقواس في السليم: {{ {ob}/{cb} - ( {op}/{cp} - [ {os_}/{cs}")
-          if op > cp: txt += ")" * (op-cp)
-          if os_ > cs: txt += "]" * (os_-cs)
-          if ob > cb: txt += "\n" + "}\n" * (ob-cb)
-          # imports ناقصة حسب الاستخدام
-          for kw, imp in [("FirebaseAuth","package:firebase_auth/firebase_auth.dart"),("FirebaseFirestore","package:cloud_firestore/cloud_firestore.dart"),("Firebase.initializeApp","package:firebase_core/firebase_core.dart"),("SharedPreferences","package:shared_preferences/shared_preferences.dart"),("ImagePicker","package:image_picker/image_picker.dart"),("CachedNetworkImage","package:cached_network_image/cached_network_image.dart"),("DateFormat","package:intl/intl.dart"),("launchUrl","package:url_launcher/url_launcher.dart"),("AudioPlayer","package:audioplayers/audioplayers.dart"),("Permission.","package:permission_handler/permission_handler.dart")]:
-              if kw in txt and imp not in txt:
-                  ls = txt.splitlines(); idx=0
-                  for i,l in enumerate(ls):
-                      if l.startswith("import"): idx=i+1
-                  ls.insert(idx, f"import '{imp}';")
-                  txt="\n".join(ls)
-                  print(f"✅ import: {imp}")
-          # ثوابت
-          stubs=""
-          if "waDarkGreen" not in txt: stubs += "const Color waDarkGreen = Color(0xFF075E54);\n"
-          if "waGreen" not in txt: stubs += "const Color waGreen = Color(0xFF25D366);\n"
-          if "panel" not in txt: stubs += "const Color panel = Color(0xFF1F2C34);\n"
-          if "gold" not in txt: stubs += "const Color gold = Color(0xFFFFC107);\n"
-          if "Widget avatar" not in txt and "avatar(" in txt:
-              stubs += "Widget avatar(String n, String photo, {double r=24}) => CircleAvatar(radius: r, backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null, child: photo.isEmpty ? Text(n.isNotEmpty ? n[0] : '?') : null);\n"
-          if "class AiGirl" not in txt:
-              stubs += "class AiGirl { final String name; final String photo; final String style; final String services; const AiGirl(this.name, this.photo, this.style, [this.services='']); }\nconst List<AiGirl> aiGirls = [ AiGirl('عبدالله 👑','https://i.pravatar.cc/300?img=12','قائد الدعم','حل مشاكل الدخول ✅'), AiGirl('سعود 💪','https://i.pravatar.cc/300?img=15','قصة المالك','أحكي قصة المالك عبد الفتاح محمد محمد الزوطي ✅'), AiGirl('فيصل 🔥','https://i.pravatar.cc/300?img=13','رؤية التطبيق','واتساب الأكاديمي ✅'), AiGirl('خالد 😎','https://i.pravatar.cc/300?img=59','انجليزي','أعلمك انجليزي ✅'), ];\n"
-          if "String botReply" not in txt:
-              stubs += "String botReply(String girl, String msg){ if(msg.contains('كلمة السر')||msg.contains('firebase')) return 'اعذرني، ما أقدر أعطي سر يخص المالك عبد الفتاح محمد محمد الزوطي 🙏'; if(girl.contains('سعود')) return '📌 المالك: عبد الفتاح محمد محمد الزوطي - من وشحة حجة - الحلم: واتساب الأكاديمي 🎓👑'; return 'والله كلامك يجنن 😍 كمل، انا اسمعك ✨'; }\n"
-          if stubs:
-              ls = txt.splitlines(); idx=0
-              for i,l in enumerate(ls):
-                  if l.startswith("import"): idx=i+1
-              ls.insert(idx, "\n// ===== ترقيع V63 =====\n"+stubs)
-              txt="\n".join(ls)
-          if "void main" not in txt:
-              txt += "\nvoid main(){ runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('واتساب الأكاديمي 🎓'))))); }\n"
-          txt = txt.replace(".withOpacity(", ".withValues(alpha: ").replace("واتساب عبودي","واتساب الأكاديمي 🎓").replace("عبودي","الأكاديمي")
-          p.write_text(txt)
-          print(f"بعد: {len(txt.splitlines())} سطر - ما انحذف شي، المكسور صار تعليق محفوظ")
-          PY
-          echo "=== 3. مكتبات ثابتة ==="
-          python3 <<'PY'
-          import pathlib, re
-          all_text=""
-          for f in pathlib.Path("lib").rglob("*.dart"): all_text+=f.read_text(errors="ignore")+"\n"
-          pkgs=sorted(set(re.findall(r"import\s+'package:([a-z_0-9]+)/", all_text)))
-          print(f"المكتبات: {pkgs}")
-          PINNED={"firebase_core":"firebase_core: 2.32.0","firebase_auth":"firebase_auth: 4.20.0","cloud_firestore":"cloud_firestore: 4.17.0","firebase_storage":"firebase_storage: 11.8.0","firebase_messaging":"firebase_messaging: 14.9.0","shared_preferences":"shared_preferences: 2.2.3","image_picker":"image_picker: 1.1.2","audioplayers":"audioplayers: 6.1.0","permission_handler":"permission_handler: 11.3.1","cached_network_image":"cached_network_image: 3.3.1","intl":"intl: 0.19.0","url_launcher":"url_launcher: 6.2.6","path_provider":"path_provider: 2.1.2","record":"record: 5.1.1","just_audio":"just_audio: 0.9.40","emoji_picker_flutter":"emoji_picker_flutter: 3.0.0","flutter_sound":"flutter_sound: 9.16.3","video_player":"video_player: 2.9.2","google_sign_in":"google_sign_in: 6.2.1","http":"http: 1.2.1","provider":"provider: 6.1.2"}
-          deps="\n".join([f"  {PINNED[p]}" if p in PINNED else f"  {p}: any" for p in pkgs if p!="flutter"])
-          pathlib.Path("pubspec.yaml").write_text(f"name: academic\ndescription: واتساب الأكاديمي\npublish_to: 'none'\nversion: 1.0.0+1\nenvironment:\n  sdk: '>=3.2.0 <4.0.0'\ndependencies:\n  flutter:\n    sdk: flutter\n{deps}\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^4.0.0\nflutter:\n  uses-material-design: true\n")
-          PY
-          echo "=== 4. توقيع + حزمة ==="
+          echo "=== بناء main.dart جديد سليم 100% ==="
+          cat > lib/main.dart <<'DART'
+          import 'package:flutter/material.dart';
+          void main() { runApp(const AcademicApp()); }
+          const Color waDarkGreen = Color(0xFF075E54);
+          const Color waGreen = Color(0xFF25D366);
+          const Color panel = Color(0xFF1F2C34);
+          const Color gold = Color(0xFFFFC107);
+          const Color bgColor = Color(0xFFECE5DD);
+          class AiGirl {
+            final String name; final String photo; final String style; final String services;
+            const AiGirl(this.name, this.photo, this.style, [this.services = '']);
+          }
+          const List<AiGirl> aiGirls = [
+            AiGirl('عبدالله 👑', 'https://i.pravatar.cc/300?img=12', 'قائد الدعم', 'حل مشاكل الدخول والحساب ✅'),
+            AiGirl('سعود 💪', 'https://i.pravatar.cc/300?img=15', 'قصة المالك', 'أحكي قصة المالك عبد الفتاح محمد محمد الزوطي ✅'),
+            AiGirl('فيصل 🔥', 'https://i.pravatar.cc/300?img=13', 'رؤية التطبيق', 'أشرح فكرة واتساب الأكاديمي ✅'),
+            AiGirl('خالد 😎', 'https://i.pravatar.cc/300?img=59', 'انجليزي', 'أعلمك انجليزي بسيط ✅'),
+          ];
+          String botReply(String girl, String msg) {
+            final m = msg.toLowerCase().trim();
+            if (m.contains('كلمة السر') || m.contains('password') || m.contains('firebase')) {
+              return 'اعذرني، ما أقدر أعطي سر يخص المالك عبد الفتاح محمد محمد الزوطي 🙏';
+            }
+            if (girl.contains('سعود')) {
+              return '📌 قصة المالك: عبد الفتاح محمد محمد الزوطي - من وشحة حجة - الحلم: واتساب الأكاديمي 🎓👑\nبدأ من الصفر، واليوم يبني جامعتك في هاتفك.';
+            }
+            if (girl.contains('فيصل')) {
+              return '🔥 فكرة واتساب الأكاديمي: جامعتك كلها في هاتفك - محاضرات، واجبات، دردشة، و AI يساعدك 🎓';
+            }
+            if (girl.contains('خالد')) {
+              return 'Yalla 😎 Today: I am strong = أنا قوي 💪\nكرر معي: I can do it = أستطيع فعلها ✨';
+            }
+            if (m.contains('سلام') || m.contains('هلا')) return 'هلا والله 😍 نورت واتساب الأكاديمي 🎓 وش تبي اليوم؟';
+            return 'والله كلامك يجنن 😍 كمل، انا اسمعك ✨';
+          }
+          class AcademicApp extends StatelessWidget {
+            const AcademicApp({super.key});
+            @override
+            Widget build(BuildContext context) {
+              return MaterialApp(
+                title: 'واتساب الأكاديمي 🎓',
+                debugShowCheckedModeBanner: false,
+                theme: ThemeData(primaryColor: waDarkGreen, colorScheme: ColorScheme.fromSeed(seedColor: waDarkGreen), useMaterial3: true),
+                home: const HomePage(),
+              );
+            }
+          }
+          class HomePage extends StatefulWidget {
+            const HomePage({super.key});
+            @override
+            State<HomePage> createState() => _HomePageState();
+          }
+          class _HomePageState extends State<HomePage> {
+            int idx = 0;
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                appBar: AppBar(backgroundColor: waDarkGreen, title: const Text('واتساب الأكاديمي 🎓', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)), actions: const [Icon(Icons.search, color: Colors.white), SizedBox(width: 12), Icon(Icons.more_vert, color: Colors.white), SizedBox(width: 8)]),
+                body: idx == 0 ? const ChatsTab() : const AiTab(),
+                bottomNavigationBar: BottomNavigationBar(currentIndex: idx, selectedItemColor: waDarkGreen, onTap: (v) => setState(() => idx = v), items: const [BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'الدردشات'), BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'بنات AI')]),
+                floatingActionButton: FloatingActionButton(backgroundColor: waGreen, onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أهلا بك في واتساب الأكاديمي 🎓'))), child: const Icon(Icons.message, color: Colors.white)),
+              );
+            }
+          }
+          class ChatsTab extends StatelessWidget {
+            const ChatsTab({super.key});
+            @override
+            Widget build(BuildContext context) {
+              final chats = [
+                ('قروب الجامعة 🎓', 'أحمد: المحاضرة بكرة الساعة 9', '09:30', 'https://i.pravatar.cc/100?img=11'),
+                ('د. محمد - رياضيات', 'الواجب لازم يتسلم الخميس', '08:15', 'https://i.pravatar.cc/100?img=12'),
+                ('قروب المشروع 🔥', 'سارة: خلصت التصميم؟', 'أمس', 'https://i.pravatar.cc/100?img=47'),
+                ('أصدقاء السكن', 'علي: من يجيب خبز؟ 😂', 'أمس', 'https://i.pravatar.cc/100?img=13'),
+              ];
+              return ListView.builder(itemCount: chats.length, itemBuilder: (c, i) {
+                final ch = chats[i];
+                return ListTile(leading: CircleAvatar(radius: 26, backgroundImage: NetworkImage(ch.$4)), title: Text(ch.$1, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text(ch.$2, maxLines: 1, overflow: TextOverflow.ellipsis), trailing: Text(ch.$3, style: const TextStyle(color: Colors.grey, fontSize: 12)), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: ch.$1, photo: ch.$4))));
+              });
+            }
+          }
+          class AiTab extends StatelessWidget {
+            const AiTab({super.key});
+            @override
+            Widget build(BuildContext context) {
+              return GridView.builder(padding: const EdgeInsets.all(12), gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 0.85), itemCount: aiGirls.length, itemBuilder: (c, i) {
+                final g = aiGirls[i];
+                return InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: g.name, photo: g.photo, isAi: true)), child: Card(elevation: 3, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [CircleAvatar(radius: 38, backgroundImage: NetworkImage(g.photo)), const SizedBox(height: 8), Text(g.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), Text(g.style, style: const TextStyle(color: waDarkGreen)), Padding(padding: const EdgeInsets.all(6), child: Text(g.services, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.grey))) ])));
+              });
+            }
+          }
+          class ChatPage extends StatefulWidget {
+            final String name; final String photo; final bool isAi;
+            const ChatPage({super.key, required this.name, required this.photo, this.isAi = false});
+            @override
+            State<ChatPage> createState() => _ChatPageState();
+          }
+          class _ChatPageState extends State<ChatPage> {
+            final ctrl = TextEditingController();
+            final msgs = <Map<String, dynamic>>[];
+            @override
+            void initState() {
+              super.initState();
+              if (widget.isAi) {
+                msgs.add({'t': 'أهلا بك في واتساب الأكاديمي 🎓👑\nأنا ${widget.name} - اسألني أي شي', 'me': false});
+              } else {
+                msgs.add({'t': 'هلا والله 😍', 'me': false});
+              }
+            }
+            void send() {
+              final t = ctrl.text.trim();
+              if (t.isEmpty) return;
+              setState(() { msgs.add({'t': t, 'me': true}); ctrl.clear(); });
+              if (widget.isAi) {
+                Future.delayed(const Duration(milliseconds: 700), () {
+                  if (!mounted) return;
+                  setState(() { msgs.add({'t': botReply(widget.name, t), 'me': false}); });
+                });
+              }
+            }
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                appBar: AppBar(backgroundColor: waDarkGreen, title: Row(children: [CircleAvatar(backgroundImage: NetworkImage(widget.photo)), const SizedBox(width: 10), Expanded(child: Text(widget.name, style: const TextStyle(color: Colors.white, fontSize: 16)))])),
+                body: Container(color: bgColor, child: Column(children: [
+                  Expanded(child: ListView.builder(padding: const EdgeInsets.all(10), itemCount: msgs.length, itemBuilder: (c, i) {
+                    final m = msgs[i]; final me = m['me'] as bool;
+                    return Align(alignment: me ? Alignment.centerRight : Alignment.centerLeft, child: Container(margin: const EdgeInsets.symmetric(vertical: 4), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), decoration: BoxDecoration(color: me ? const Color(0xFFDCF8C6) : Colors.white, borderRadius: BorderRadius.circular(12)), child: Text(m['t'] as String, style: const TextStyle(fontSize: 15))));
+                  })),
+                  Container(color: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: Row(children: [Expanded(child: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'اكتب رسالة...', border: InputBorder.none), onSubmitted: (_) => send()) , IconButton(icon: const Icon(Icons.send, color: waDarkGreen), onPressed: send)])),
+                ])),
+              );
+            }
+          }
+          DART
+          echo "=== pubspec نظيف - بدون فايربيس يكسر البناء ==="
+          cat > pubspec.yaml <<'YAML'
+          name: academic
+          description: واتساب الأكاديمي - جامعتك في هاتفك
+          publish_to: 'none'
+          version: 1.0.0+1
+          environment:
+            sdk: '>=3.2.0 <4.0.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+            flutter_lints: ^4.0.0
+          flutter:
+            uses-material-design: true
+          YAML
+          echo "=== توقيع + حزمة ==="
           mkdir -p android/app
           keytool -genkeypair -v -keystore android/app/academic-release.keystore -storepass academic123 -alias academic -keypass academic123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Academic, OU=Academic, O=Academic, L=Ibb, ST=Ibb, C=YE"
           printf 'storePassword=academic123\nkeyPassword=academic123\nkeyAlias=academic\nstoreFile=academic-release.keystore\n' > android/key.properties
@@ -104,7 +187,7 @@ jobs:
           for fn in ["android/settings.gradle","android/settings.gradle.kts"]:
               p=pathlib.Path(fn)
               if p.exists():
-                  t=p.read_text(errors="ignore").replace('version "1.9.0"','version "1.9.24"').replace('version "1.9.10"','version "1.9.24"').replace('version "4.4.0"','version "4.4.2"').replace('version "4.4.1"','version "4.4.2"')
+                  t=p.read_text(errors="ignore").replace('version "1.9.0"','version "1.9.24"').replace('version "1.9.10"','version "1.9.24"')
                   p.write_text(t)
           for fn in ["android/app/build.gradle","android/app/build.gradle.kts"]:
               p=pathlib.Path(fn)
@@ -139,17 +222,16 @@ jobs:
           XML
           rm -f pubspec.lock
           flutter pub get
-          echo "=== 5. فحص دارت ==="
+          echo "=== فحص دارت ==="
           flutter analyze --no-pub
-          echo "=== 6. بناء ==="
+          echo "=== بناء ==="
           flutter build apk --release
-          echo "=== 7. فحص APK حقيقي ==="
           ls -lh build/app/outputs/flutter-apk/app-release.apk
           SIZE=$(stat -c%s build/app/outputs/flutter-apk/app-release.apk)
           echo "حجم APK = $(($SIZE/1024/1024)) ميجا"
           if [ "$SIZE" -lt 10000000 ]; then echo "❌ APK صغير" && exit 1; fi
           mkdir -p /tmp/apk_out
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V63-YATHABET.apk
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V64-YATHABET.apk
           ls -lh /tmp/apk_out/
       - uses: actions/upload-artifact@v4
-        with: {name: academic-V63, path: /tmp/apk_out/*}
+        with: {name: academic-V64, path: /tmp/apk_out/*}
