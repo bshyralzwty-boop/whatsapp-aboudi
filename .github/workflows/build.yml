@@ -1,4 +1,4 @@
-name: Build V68 - النهائية V3 مصلح
+name: Build V69 - مصلح القفل
 on:
   workflow_dispatch:
 jobs:
@@ -12,7 +12,7 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.27.4', channel: 'stable', cache: true}
-      - name: V68 - مصلح بدون اخطاء
+      - name: V69 - مصلح
         run: |
           set -e
           cd /tmp
@@ -43,7 +43,7 @@ jobs:
           class LockPage extends StatefulWidget { final String myName; final String? photoPath; const LockPage({super.key, required this.myName, this.photoPath}); @override State<LockPage> createState() => LockState(); }
           class LockState extends State<LockPage> {
             final c = TextEditingController();
-            @override Widget build(BuildContext context) { return Scaffold(backgroundColor: const Color(0xFF0B141A), body: Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const Text('🔐 قفل التطبيق', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)), const SizedBox(height: 8), Text('اهلا $myName', style: const TextStyle(color: Colors.grey)), const SizedBox(height: 16), TextField(controller: c, obscureText: true, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'كلمة السر 8 ارقام + رموز', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 12), SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen), onPressed: () async { final sp = await SharedPreferences.getInstance(); if (hashPass(c.text.trim()) == sp.getString('saved_pass_hash')) { if (!mounted) return; Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(myName: widget.myName, photoPath: widget.photoPath, ghost: sp.getBool('ghost') ?? false))); } else { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كلمة السر غلط'))); } }, child: const Text('فتح 🔓', style: TextStyle(color: Colors.white)))), TextButton(onPressed: () async { final sp = await SharedPreferences.getInstance(); await sp.clear(); if (!mounted) return; Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginPage())); }, child: const Text('حساب جديد / نسيت كلمة السر', style: TextStyle(color: Colors.grey))) ])))); }
+            @override Widget build(BuildContext context) { return Scaffold(backgroundColor: const Color(0xFF0B141A), body: Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const Text('🔐 قفل التطبيق', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)), const SizedBox(height: 8), Text('اهلا ${widget.myName}', style: const TextStyle(color: Colors.grey)), const SizedBox(height: 16), TextField(controller: c, obscureText: true, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'كلمة السر 8 ارقام + رموز', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 12), SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen), onPressed: () async { final sp = await SharedPreferences.getInstance(); if (hashPass(c.text.trim()) == sp.getString('saved_pass_hash')) { if (!mounted) return; Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(myName: widget.myName, photoPath: widget.photoPath, ghost: sp.getBool('ghost') ?? false))); } else { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كلمة السر غلط'))); } }, child: const Text('فتح 🔓', style: TextStyle(color: Colors.white)))), TextButton(onPressed: () async { final sp = await SharedPreferences.getInstance(); await sp.clear(); if (!mounted) return; Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginPage())); }, child: const Text('حساب جديد / نسيت كلمة السر', style: TextStyle(color: Colors.grey))) ])))); }
           }
           class LoginPage extends StatefulWidget { const LoginPage({super.key}); @override State<LoginPage> createState() => LoginState(); }
           class LoginState extends State<LoginPage> {
@@ -68,7 +68,7 @@ jobs:
           }
           class HomePage extends StatefulWidget { final String myName; final String? photoPath; final bool ghost; const HomePage({super.key, required this.myName, this.photoPath, required this.ghost}); @override State<HomePage> createState() => HomeState(); }
           class HomeState extends State<HomePage> {
-            int tab = 0; int sub = 0; bool showHidden = false; String search = '';
+            int tab = 0; int sub = 0; bool showHidden = false;
             List<String> groups = ['قروب واتساب الأكاديمي 🔥', 'قروب المشروع'];
             List<String> comms = ['مجتمع الأكاديمي 🏘️ - مثبت 📌'];
             List<String> channels = ['قناة الشعر 📜 - مثبت 📌', 'قناة المبرمجين 💻 - مثبت 📌', 'قناة الأكاديميين 🎓 - مثبت 📌'];
@@ -82,7 +82,7 @@ jobs:
               List<String> items = sub == 0 ? users : sub == 1 ? groups : sub == 2 ? comms : channels;
               if (sub == 0 && showHidden) { items = hiddenChats; }
               return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: Row(children: [CircleAvatar(backgroundImage: widget.photoPath != null ? FileImage(File(widget.photoPath!)) : null, child: widget.photoPath == null ? Text(widget.myName.isNotEmpty ? widget.myName[0] : '?', style: const TextStyle(color: Colors.white)) : null), const SizedBox(width: 8), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.myName, style: const TextStyle(color: Colors.white, fontSize: 14), overflow: TextOverflow.ellipsis), Text(widget.ghost ? 'مخفي 👻' : 'متصل الآن', style: const TextStyle(color: waGreen, fontSize: 11))]))]), actions: [IconButton(icon: const Icon(Icons.search, color: Colors.white), onPressed: () async { final c = TextEditingController(); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('بحث - اكتب رمزك لاظهار المخفية'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('بحث'))])); if (r != null && r.isNotEmpty) { final sp = await SharedPreferences.getInstance(); if (r == sp.getString('saved_code')) { setState(() { showHidden = true; sub = 0; }); } else { setState(() { search = r; }); } } }), if (owner) IconButton(icon: const Icon(Icons.admin_panel_settings, color: Colors.yellow), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OwnerPage(myName: widget.myName))))]),
+                appBar: AppBar(backgroundColor: waDark, title: Row(children: [CircleAvatar(backgroundImage: widget.photoPath != null ? FileImage(File(widget.photoPath!)) : null, child: widget.photoPath == null ? Text(widget.myName.isNotEmpty ? widget.myName[0] : '?', style: const TextStyle(color: Colors.white)) : null), const SizedBox(width: 8), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.myName, style: const TextStyle(color: Colors.white, fontSize: 14), overflow: TextOverflow.ellipsis), Text(widget.ghost ? 'مخفي 👻' : 'متصل الآن', style: const TextStyle(color: waGreen, fontSize: 11))]))]), actions: [IconButton(icon: const Icon(Icons.search, color: Colors.white), onPressed: () async { final c = TextEditingController(); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('بحث - اكتب رمزك لاظهار المخفية'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('بحث'))])); if (r != null && r.isNotEmpty) { final sp = await SharedPreferences.getInstance(); if (r == sp.getString('saved_code')) { setState(() { showHidden = true; sub = 0; }); } } }), if (owner) IconButton(icon: const Icon(Icons.admin_panel_settings, color: Colors.yellow), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OwnerPage(myName: widget.myName))))]),
                 body: Column(children: [
                   SizedBox(height: 92, child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: statuses.length, itemBuilder: (c, i) => Padding(padding: const EdgeInsets.all(6), child: Column(children: [CircleAvatar(radius: 28, backgroundColor: i == 0 ? waGreen : waDark, child: Text(i == 0 ? '+' : statuses[i][0], style: const TextStyle(color: Colors.white, fontSize: 20))), const SizedBox(height: 4), SizedBox(width: 70, child: Text(statuses[i], textAlign: TextAlign.center, style: const TextStyle(fontSize: 10), overflow: TextOverflow.ellipsis))])))),
                   InkWell(onTap: () => showDialog(context: context, builder: (_) => AlertDialog(title: const Text('📰 الأخبار'), content: Text(newsList.join('\n\n')), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('اغلاق'))])), child: Container(width: double.infinity, padding: const EdgeInsets.all(10), color: const Color(0xFFFFF3CD), child: Text('📰 ${newsList.isNotEmpty ? newsList[0] : ''}', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis))),
@@ -187,7 +187,7 @@ jobs:
           echo "حجم APK = $(($SIZE/1024/1024)) ميجا"
           if [ "$SIZE" -lt 10000000 ]; then echo "❌ APK صغير" && exit 1; fi
           mkdir -p /tmp/apk_out
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V68-NAHAI.apk
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V69-NAHAI.apk
           ls -lh /tmp/apk_out/
       - uses: actions/upload-artifact@v4
-        with: {name: academic-V68, path: /tmp/apk_out/*}
+        with: {name: academic-V69, path: /tmp/apk_out/*}
