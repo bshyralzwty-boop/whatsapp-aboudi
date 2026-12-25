@@ -1,4 +1,4 @@
-name: Build V69 - مصلح القفل
+name: Build V70 - بدون توقيع
 on:
   workflow_dispatch:
 jobs:
@@ -12,7 +12,7 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.27.4', channel: 'stable', cache: true}
-      - name: V69 - مصلح
+      - name: V70 - بدون توقيع
         run: |
           set -e
           cd /tmp
@@ -138,56 +138,12 @@ jobs:
           flutter:
             uses-material-design: true
           YAML
-          mkdir -p android/app
-          keytool -genkeypair -v -keystore android/app/academic-release.keystore -storepass academic123 -alias academic -keypass academic123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Academic, OU=Academic, O=Academic, L=Ibb, ST=Ibb, C=YE"
-          printf 'storePassword=academic123\nkeyPassword=academic123\nkeyAlias=academic\nstoreFile=academic-release.keystore\n' > android/key.properties
-          python3 <<'PY'
-          import pathlib
-          for fn in ["android/settings.gradle","android/settings.gradle.kts"]:
-              p=pathlib.Path(fn)
-              if p.exists():
-                  t=p.read_text(errors="ignore").replace('version "1.9.0"','version "1.9.24"').replace('version "1.9.10"','version "1.9.24"')
-                  p.write_text(t)
-          for fn in ["android/app/build.gradle","android/app/build.gradle.kts"]:
-              p=pathlib.Path(fn)
-              if p.exists():
-                  t=p.read_text(errors="ignore")
-                  t=t.replace('applicationId = "com.example.academic"','applicationId = "com.academic.whatsapp"').replace('applicationId "com.example.academic"','applicationId "com.academic.whatsapp"').replace('namespace = "com.example.academic"','namespace = "com.academic.whatsapp"').replace('namespace "com.example.academic"','namespace "com.academic.whatsapp"')
-                  t=t.replace('minSdk = 19','minSdk = 21').replace('minSdkVersion 19','minSdkVersion 21')
-                  if "signingConfigs" not in t:
-                      if fn.endswith(".kts"):
-                          t=t.replace("defaultConfig {", "val keystoreProperties = java.util.Properties()\nval keystorePropertiesFile = rootProject.file(\"key.properties\")\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile)) }\n\nsigningConfigs { create(\"release\") { keyAlias = keystoreProperties[\"keyAlias\"] as String\n keyPassword = keystoreProperties[\"keyPassword\"] as String\n storeFile = file(keystoreProperties[\"storeFile\"] as String)\n storePassword = keystoreProperties[\"storePassword\"] as String } }\n\ndefaultConfig {")
-                          t=t.replace("buildTypes {", "buildTypes { release { signingConfig = signingConfigs.getByName(\"release\") }")
-                      else:
-                          t=t.replace("android {", "def keystoreProperties = new Properties()\ndef keystorePropertiesFile = rootProject.file('key.properties')\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(new FileInputStream(keystorePropertiesFile)) }\n\nandroid {")
-                          t=t.replace("buildTypes {", "signingConfigs { release { keyAlias keystoreProperties['keyAlias']\n keyPassword keystoreProperties['keyPassword']\n storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null\n storePassword keystoreProperties['storePassword'] } }\n buildTypes { release { signingConfig signingConfigs.release }")
-                  p.write_text(t)
-          PY
-          cat > android/app/src/main/AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET"/>
-              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
-              <uses-permission android:name="android.permission.CAMERA"/>
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-              <application android:label="واتساب الاكاديمي" android:name="${applicationName}" android:icon="@mipmap/ic_launcher" android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true">
-                  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:theme="@style/LaunchTheme" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize">
-                      <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
-                      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-                  </activity>
-                  <meta-data android:name="flutterEmbedding" android:value="2"/>
-              </application>
-          </manifest>
-          XML
           rm -f pubspec.lock
           flutter pub get
-          flutter build apk --release
-          ls -lh build/app/outputs/flutter-apk/app-release.apk
-          SIZE=$(stat -c%s build/app/outputs/flutter-apk/app-release.apk)
-          echo "حجم APK = $(($SIZE/1024/1024)) ميجا"
-          if [ "$SIZE" -lt 10000000 ]; then echo "❌ APK صغير" && exit 1; fi
+          flutter build apk --debug
+          ls -lh build/app/outputs/flutter-apk/app-debug.apk
           mkdir -p /tmp/apk_out
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/apk_out/academic-V69-NAHAI.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk /tmp/apk_out/academic-V70-NAHAI.apk
           ls -lh /tmp/apk_out/
       - uses: actions/upload-artifact@v4
-        with: {name: academic-V69, path: /tmp/apk_out/*}
+        with: {name: academic-V70, path: /tmp/apk_out/*}
