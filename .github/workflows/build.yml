@@ -1,4 +1,4 @@
-name: Build V78 - مفكوك + مسار صح
+name: Build V79 - بروفايل وحالات و AI حقيقي
 on:
   workflow_dispatch:
 jobs:
@@ -12,7 +12,7 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.24.5', channel: 'stable', cache: true}
-      - name: V78 - مفكوك + مسار صح
+      - name: V79 - بروفايل وحالات و AI حقيقي
         run: |
           set +e
           cd /tmp
@@ -27,6 +27,8 @@ jobs:
           const Color waGreen = Color(0xFF25D366);
           const String ownerName = 'عبد الفتاح محمد محمد الزوطي';
           bool isEnglish = false;
+          String myBio = 'المهندس - مؤسس واتساب الأكاديمي 🎓 | من وشحة - حجة - اليمن';
+          List<String> myStatuses = ['🎓 اليوم بدأنا واتساب الأكاديمي', '💪 الحلم: 40000 مستخدم', '📚 المحاضرة بكرة 9'];
           class MyApp extends StatelessWidget {
             const MyApp({super.key});
             @override
@@ -141,6 +143,10 @@ jobs:
               return Scaffold(
                 appBar: AppBar(
                   backgroundColor: waDark,
+                  leading: GestureDetector(
+                    onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ProfilePage(myName: widget.myName))); },
+                    child: const Padding(padding: EdgeInsets.all(8), child: CircleAvatar(backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 18)))),
+                  ),
                   title: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -149,14 +155,9 @@ jobs:
                     ],
                   ),
                   actions: [
-                    IconButton(
-                      icon: const Icon(Icons.support_agent, color: Colors.white),
-                      onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.settings, color: Colors.white),
-                      onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage(myName: widget.myName))); },
-                    ),
+                    IconButton(icon: const Icon(Icons.circle_outlined, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => StatusPage(myName: widget.myName))); }),
+                    IconButton(icon: const Icon(Icons.support_agent, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); }),
+                    IconButton(icon: const Icon(Icons.settings, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage(myName: widget.myName))); }),
                     if (owner) const Padding(padding: EdgeInsets.all(12), child: Text('المالك', style: TextStyle(color: Colors.yellow))),
                   ],
                 ),
@@ -195,15 +196,19 @@ jobs:
                   ],
                 ),
                 bottomNavigationBar: BottomNavigationBar(
+                  type: BottomNavigationBarType.fixed,
                   selectedItemColor: waDark,
+                  currentIndex: 0,
                   onTap: (v) {
                     if (v == 1) { Navigator.push(context, MaterialPageRoute(builder: (_) => AiPage(myName: widget.myName))); }
-                    if (v == 2) { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); }
-                    if (v == 3) { Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage(myName: widget.myName))); }
+                    if (v == 2) { Navigator.push(context, MaterialPageRoute(builder: (_) => StatusPage(myName: widget.myName))); }
+                    if (v == 3) { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); }
+                    if (v == 4) { Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage(myName: widget.myName))); }
                   },
                   items: const [
                     BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'الدردشات'),
                     BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'بنات AI'),
+                    BottomNavigationBarItem(icon: Icon(Icons.circle_outlined), label: 'الحالات'),
                     BottomNavigationBarItem(icon: Icon(Icons.support_agent), label: 'الدعم'),
                     BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'الإعدادات'),
                   ],
@@ -223,6 +228,92 @@ jobs:
                     }
                   },
                   child: const Icon(Icons.add, color: Colors.white),
+                ),
+              );
+            }
+          }
+          class ProfilePage extends StatefulWidget {
+            final String myName;
+            const ProfilePage({super.key, required this.myName});
+            @override
+            State<ProfilePage> createState() => ProfileState();
+          }
+          class ProfileState extends State<ProfilePage> {
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                appBar: AppBar(backgroundColor: waDark, title: const Text('البروفايل', style: TextStyle(color: Colors.white))),
+                body: ListView(
+                  children: [
+                    Container(
+                      height: 140,
+                      width: double.infinity,
+                      color: waDark,
+                      child: const Center(child: Text('🎓 واتساب الأكاديمي - صورة الغلاف', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold))),
+                    ),
+                    Transform.translate(
+                      offset: const Offset(0, -40),
+                      child: const Center(child: CircleAvatar(radius: 55, backgroundColor: Colors.white, child: CircleAvatar(radius: 50, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 40))))),
+                    ),
+                    Text(widget.myName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(myBio, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey))),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: waGreen),
+                        onPressed: () async {
+                          final c = TextEditingController(text: myBio);
+                          final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('عدل نبذتك'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('حفظ'))]));
+                          if (r != null && r.isNotEmpty) { setState(() { myBio = r; }); }
+                        },
+                        child: const Text('تعديل البروفايل', style: TextStyle(color: Colors.white)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ListTile(leading: const Icon(Icons.person), title: const Text('السيفي حقي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const CvPage())); }),
+                    ListTile(leading: const Icon(Icons.circle_outlined), title: const Text('حالاتي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => StatusPage(myName: widget.myName))); }),
+                    const Padding(padding: EdgeInsets.all(14), child: Text('هذي صفحتك - أي مستخدم يضغط على اسمك بيشوف صورتك وغلافك ونبذتك وحالاتك', style: TextStyle(color: Colors.grey))),
+                  ],
+                ),
+              );
+            }
+          }
+          class StatusPage extends StatefulWidget {
+            final String myName;
+            const StatusPage({super.key, required this.myName});
+            @override
+            State<StatusPage> createState() => StatusState();
+          }
+          class StatusState extends State<StatusPage> {
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                appBar: AppBar(backgroundColor: waDark, title: const Text('الحالات', style: TextStyle(color: Colors.white))),
+                body: ListView(
+                  children: [
+                    ListTile(
+                      leading: const Stack(children: [CircleAvatar(backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 20))), Positioned(bottom: 0, right: 0, child: CircleAvatar(radius: 10, backgroundColor: waGreen, child: Icon(Icons.add, size: 14, color: Colors.white)))]),
+                      title: const Text('حالتي'),
+                      subtitle: const Text('اضغط + وانزل حالة جديدة'),
+                      onTap: () async {
+                        final c = TextEditingController();
+                        final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('حالة جديدة'), content: TextField(controller: c, decoration: const InputDecoration(hintText: 'اكتب حالتك...')), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('نشر'))]));
+                        if (r != null && r.isNotEmpty) { setState(() { myStatuses.insert(0, r); }); }
+                      },
+                    ),
+                    const Divider(),
+                    const Padding(padding: EdgeInsets.all(12), child: Text('الحالات الأخيرة', style: TextStyle(fontWeight: FontWeight.bold))),
+                    for (int i = 0; i < myStatuses.length; i++)
+                      ListTile(
+                        leading: CircleAvatar(backgroundColor: waDark, child: Text(widget.myName.isNotEmpty ? widget.myName[0] : 'ع', style: const TextStyle(color: Colors.white))),
+                        title: Text(widget.myName),
+                        subtitle: Text(myStatuses[i]),
+                      ),
+                    const ListTile(leading: CircleAvatar(backgroundColor: Colors.orange, child: Text('م', style: TextStyle(color: Colors.white))), title: Text('محمد احمد'), subtitle: Text('📚 ذاكرت المحاضرة كاملة')),
+                    const ListTile(leading: CircleAvatar(backgroundColor: Colors.blue, child: Text('س', style: TextStyle(color: Colors.white))), title: Text('سارة محمد'), subtitle: Text('🎓 مشروع التخرج جاهز')),
+                  ],
                 ),
               );
             }
@@ -254,21 +345,9 @@ jobs:
                             const SizedBox(height: 8),
                             Row(
                               children: [
-                                Expanded(
-                                  child: ElevatedButton(
-                                    style: ElevatedButton.styleFrom(backgroundColor: !isEnglish ? waGreen : Colors.grey),
-                                    onPressed: () { setState(() { isEnglish = false; }); },
-                                    child: const Text('عربي', style: TextStyle(color: Colors.white)),
-                                  ),
-                                ),
+                                Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: !isEnglish ? waGreen : Colors.grey), onPressed: () { setState(() { isEnglish = false; }); }, child: const Text('عربي', style: TextStyle(color: Colors.white)))),
                                 const SizedBox(width: 8),
-                                Expanded(
-                                  child: ElevatedButton(
-                                    style: ElevatedButton.styleFrom(backgroundColor: isEnglish ? waGreen : Colors.grey),
-                                    onPressed: () { setState(() { isEnglish = true; }); },
-                                    child: const Text('English', style: TextStyle(color: Colors.white)),
-                                  ),
-                                ),
+                                Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: isEnglish ? waGreen : Colors.grey), onPressed: () { setState(() { isEnglish = true; }); }, child: const Text('English', style: TextStyle(color: Colors.white)))),
                               ],
                             ),
                           ],
@@ -278,21 +357,10 @@ jobs:
                     SwitchListTile(title: Text(isEnglish ? 'Ghost Mode' : 'وضع الشبح'), value: ghost, onChanged: (v) { setState(() { ghost = v; }); }),
                     SwitchListTile(title: Text(isEnglish ? 'Hide Read Receipts' : 'إخفاء صحين القراءة'), value: hideSeen, onChanged: (v) { setState(() { hideSeen = v; }); }),
                     SwitchListTile(title: Text(isEnglish ? 'Hide Typing' : 'إخفاء يكتب الآن'), value: hideTyping, onChanged: (v) { setState(() { hideTyping = v; }); }),
-                    ListTile(
-                      leading: const Icon(Icons.rule),
-                      title: Text(isEnglish ? 'Community Rules' : 'قوانين المجتمع'),
-                      onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesPage())); },
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.support_agent),
-                      title: Text(isEnglish ? 'Support Team' : 'فريق الدعم'),
-                      onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); },
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.person),
-                      title: Text(isEnglish ? 'My CV' : 'السيفي حقي'),
-                      onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const CvPage())); },
-                    ),
+                    ListTile(leading: const Icon(Icons.account_circle), title: Text(isEnglish ? 'My Profile' : 'بروفايلي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ProfilePage(myName: widget.myName))); }),
+                    ListTile(leading: const Icon(Icons.rule), title: Text(isEnglish ? 'Community Rules' : 'قوانين المجتمع'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesPage())); }),
+                    ListTile(leading: const Icon(Icons.support_agent), title: Text(isEnglish ? 'Support Team' : 'فريق الدعم'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); }),
+                    ListTile(leading: const Icon(Icons.person), title: Text(isEnglish ? 'My CV' : 'السيفي حقي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const CvPage())); }),
                     ListTile(title: Text(isEnglish ? 'Account' : 'الحساب'), subtitle: Text(widget.myName)),
                   ],
                 ),
@@ -353,29 +421,44 @@ jobs:
             @override
             Widget build(BuildContext context) {
               return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('السيفي حقي', style: TextStyle(color: Colors.white))),
+                appBar: AppBar(backgroundColor: waDark, title: const Text('السيفي حقي - حقيقي', style: TextStyle(color: Colors.white))),
                 body: ListView(
                   padding: const EdgeInsets.all(14),
-                  children: const [
-                    CircleAvatar(radius: 50, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 40))),
-                    SizedBox(height: 12),
-                    Text('عبد الفتاح محمد محمد الزوطي', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-                    SizedBox(height: 6),
-                    Text('المهندس - مؤسس واتساب الأكاديمي 🎓', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
-                    SizedBox(height: 12),
-                    Text('من وشحة - حجة - اليمن'),
-                    SizedBox(height: 8),
-                    Text('التخصص: برمجة وتطوير تطبيقات Flutter'),
-                    SizedBox(height: 8),
-                    Text('المشروع: واتساب الأكاديمي - جامعتك كلها في هاتفك'),
-                    SizedBox(height: 8),
-                    Text('المهارات: Flutter - Dart - تصميم واجهات - إدارة مجتمعات'),
-                    SizedBox(height: 8),
-                    Text('الرؤية: كل طالب يلقى محاضراته وواجباته ودردشته في مكان واحد'),
-                    SizedBox(height: 8),
-                    Text('الهدف: 40000 مستخدم - تطبيق آمن وخاص'),
-                    SizedBox(height: 12),
-                    Text('© جميع الحقوق محفوظة - عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: waGreen, fontWeight: FontWeight.bold)),
+                  children: [
+                    Container(height: 100, decoration: const BoxDecoration(color: waDark, borderRadius: BorderRadius.all(Radius.circular(12))), child: const Center(child: Text('🎓 واتساب الأكاديمي', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)))),
+                    const SizedBox(height: 12),
+                    const CircleAvatar(radius: 50, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 40))),
+                    const SizedBox(height: 12),
+                    const Text('عبد الفتاح محمد محمد الزوطي', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                    const SizedBox(height: 6),
+                    const Text('المهندس - مؤسس واتساب الأكاديمي 🎓', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                    const SizedBox(height: 12),
+                    const Text('📍 من وشحة - حجة - اليمن', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    const Text('🎯 الهدف', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('كل طالب يلقى محاضراته وواجباته ودردشته في مكان واحد'),
+                    const SizedBox(height: 12),
+                    const Text('💻 المهارات الحقيقية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('Flutter - 90%'),
+                    const LinearProgressIndicator(value: 0.9, color: waGreen),
+                    const SizedBox(height: 8),
+                    const Text('Dart - 85%'),
+                    const LinearProgressIndicator(value: 0.85, color: waDark),
+                    const SizedBox(height: 8),
+                    const Text('تصميم واجهات - 80%'),
+                    const LinearProgressIndicator(value: 0.8, color: Colors.orange),
+                    const SizedBox(height: 12),
+                    const Text('📂 المشاريع', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('1. واتساب الأكاديمي - جامعتك كلها في هاتفك'),
+                    const SizedBox(height: 6),
+                    const Text('2. بنات AI - سعود وفيصل وخالد وعبدالله'),
+                    const SizedBox(height: 6),
+                    const Text('3. مجتمع وقنوات وحالات للطلاب'),
+                    const SizedBox(height: 12),
+                    const Text('📞 التواصل', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('تواصل معي من فريق الدعم داخل التطبيق'),
+                    const SizedBox(height: 12),
+                    const Text('© جميع الحقوق محفوظة - عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: waGreen, fontWeight: FontWeight.bold)),
                   ],
                 ),
               );
@@ -387,9 +470,9 @@ jobs:
             @override
             Widget build(BuildContext context) {
               List<String> girls = ['عبدالله', 'سعود', 'فيصل', 'خالد'];
-              List<String> infos = ['قائد الدعم - يرد بذكاء', 'قصة المالك عبد الفتاح محمد محمد الزوطي', 'رؤية واتساب الأكاديمي', 'انجليزي بسيط - كلمة كل يوم'];
+              List<String> infos = ['قائد الدعم - يرد بذكاء على أي سؤال', 'قصة المالك عبد الفتاح - اسأله أي شي', 'شرح التطبيق - اسأله عن أي ميزة', 'انجليزي بسيط - اسأله ترجم أي كلمة'];
               return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('بنات AI', style: TextStyle(color: Colors.white))),
+                appBar: AppBar(backgroundColor: waDark, title: const Text('بنات AI - يشتغلون حقيقي', style: TextStyle(color: Colors.white))),
                 body: ListView.builder(
                   itemCount: girls.length,
                   itemBuilder: (c, i) {
@@ -399,6 +482,7 @@ jobs:
                         leading: CircleAvatar(backgroundColor: waDark, child: Text(girls[i][0], style: const TextStyle(color: Colors.white))),
                         title: Text(girls[i]),
                         subtitle: Text(infos[i]),
+                        trailing: const Icon(Icons.chat, color: waGreen),
                         onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: girls[i], isAi: true))); },
                       ),
                     );
@@ -421,14 +505,26 @@ jobs:
             @override
             void initState() {
               super.initState();
-              if (widget.isAi) { texts.add('اهلا بك انا ${widget.name}'); mines.add(false); }
+              if (widget.isAi) { texts.add('اهلا بك انا ${widget.name} - اسألني أي شي وانا ارد عليك'); mines.add(false); }
             }
             String bot(String m) {
-              if (widget.name.contains('سعود')) { return 'قصة المالك: عبد الفتاح محمد محمد الزوطي - من وشحة حجة - الحلم: واتساب الأكاديمي'; }
-              if (widget.name.contains('فيصل')) { return 'فكرة واتساب الأكاديمي: جامعتك كلها في هاتفك - محاضرات وواجبات ودردشة'; }
-              if (widget.name.contains('خالد')) { return 'Yalla Today: I am strong = انا قوي'; }
-              if (m.contains('دخول') || m.contains('حساب')) { return 'حل مشكلة الدخول: تأكد ان اسمك رباعي + 3 رموز + كلمة سر 8 ارقام + رموز'; }
-              return 'وصلت رسالتك - اكتب: قصة المالك / شرح التطبيق / دخول';
+              String low = m.toLowerCase();
+              if (widget.name.contains('سعود')) {
+                if (m.contains('من') || m.contains('وين') || low.contains('who')) { return 'انا سعود - احكي قصة المالك: عبد الفتاح محمد محمد الزوطي - من وشحة حجة - اليمن - بدأ من الصفر وبنى واتساب الأكاديمي'; }
+                if (m.contains('حلم') || m.contains('هدف')) { return 'حلم المالك: كل طالب يلقى جامعته في هاتفه - و40000 مستخدم'; }
+                return 'قصة المالك: عبد الفتاح محمد محمد الزوطي - من وشحة حجة - الحلم: واتساب الأكاديمي - اسألني: من هو؟ وش حلمه؟';
+              }
+              if (widget.name.contains('فيصل')) {
+                if (m.contains('ميزة') || m.contains('شلون') || m.contains('كيف')) { return 'مميزات التطبيق: دردشات + مجموعات + مجتمع + قنوات + حالات + بروفايل + سيفي + بنات AI + وضع الشبح'; }
+                return 'فكرة واتساب الأكاديمي: جامعتك كلها في هاتفك - محاضرات وواجبات ودردشة - اسألني عن أي ميزة';
+              }
+              if (widget.name.contains('خالد')) {
+                if (m.contains('ترجم') || m.contains('انجليزي')) { return 'Yalla Today: I am strong = انا قوي | I love learning = احب التعلم | اكتب أي كلمة وانا اترجمها'; }
+                return 'Hello! انا خالد - اكتب أي كلمة انجليزية وانا اترجمها لك - مثال: اكتب ترجم قوي';
+              }
+              if (m.contains('دخول') || m.contains('حساب') || m.contains('سر')) { return 'حل مشكلة الدخول: تأكد ان اسمك رباعي + 3 رموز + كلمة سر 8 ارقام + رموز - واذا نسيت ارسل للمالك'; }
+              if (m.contains('سلام') || m.contains('هلا') || m.contains('hi')) { return 'هلا والله نورت 😊 اسألني أي شي وانا معك'; }
+              return 'وصلت رسالتك - انا ${widget.name} - اكتب: قصة المالك / شرح التطبيق / دخول / ترجم';
             }
             void send() {
               String t = ctrl.text.trim();
@@ -512,8 +608,8 @@ jobs:
           flutter build apk --debug
           ls -lh build/app/outputs/flutter-apk/
           mkdir -p $GITHUB_WORKSPACE/apk_out
-          cp build/app/outputs/flutter-apk/app-debug.apk $GITHUB_WORKSPACE/apk_out/academic-V78-NAHAI.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk $GITHUB_WORKSPACE/apk_out/academic-V79-NAHAI.apk
           ls -lh $GITHUB_WORKSPACE/apk_out/
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: academic-V78, path: apk_out/*}
+        with: {name: academic-V79, path: apk_out/*}
