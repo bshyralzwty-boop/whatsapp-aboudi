@@ -1,4 +1,4 @@
-name: Build V73 - يثبت الآن
+name: Build V74 - كل المميزات
 on:
   workflow_dispatch:
 jobs:
@@ -12,7 +12,7 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.24.5', channel: 'stable', cache: true}
-      - name: V73 - يثبت الآن
+      - name: V74 - كل المميزات
         run: |
           set +e
           cd /tmp
@@ -22,25 +22,57 @@ jobs:
           cat > lib/main.dart <<'DART'
           import 'package:flutter/material.dart';
           void main() { runApp(const MyApp()); }
+          const Color waDark = Color(0xFF075E54);
+          const Color waGreen = Color(0xFF25D366);
+          const String ownerName = 'عبد الفتاح محمد محمد الزوطي';
           class MyApp extends StatelessWidget {
             const MyApp({super.key});
             @override
             Widget build(BuildContext context) {
-              return MaterialApp(
-                debugShowCheckedModeBanner: false,
-                home: Scaffold(
-                  backgroundColor: const Color(0xFF075E54),
-                  body: const Center(
+              return MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(primaryColor: waDark, useMaterial3: true), home: const LoginPage());
+            }
+          }
+          class LoginPage extends StatefulWidget {
+            const LoginPage({super.key});
+            @override
+            State<LoginPage> createState() => LoginState();
+          }
+          class LoginState extends State<LoginPage> {
+            final nameC = TextEditingController();
+            final codeC = TextEditingController();
+            final passC = TextEditingController();
+            bool ghost = false;
+            void login() {
+              String name = nameC.text.trim();
+              if (name.split(' ').where((e) => e.isNotEmpty).length < 4) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسمك الرباعي كامل - 4 اسماء'))); return; }
+              if (codeC.text.trim().length != 3) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب 3 رموز بالضبط'))); return; }
+              if (passC.text.trim().length != 8) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كلمة السر 8 خانات بالضبط'))); return; }
+              Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(myName: name, ghost: ghost)));
+            }
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                backgroundColor: const Color(0xFF0B141A),
+                body: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('🎓', style: TextStyle(fontSize: 80)),
-                        SizedBox(height: 20),
-                        Text('واتساب الأكاديمي', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
-                        SizedBox(height: 10),
-                        Text('عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: Colors.white70, fontSize: 16)),
-                        SizedBox(height: 10),
-                        Text('V73 شغال - يثبت الآن ✅', style: TextStyle(color: Color(0xFF25D366), fontSize: 16)),
+                        const Text('واتساب الأكاديمي 🎓', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        const Text('إعداد المهندس عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                        const SizedBox(height: 16),
+                        const CircleAvatar(radius: 40, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 30))),
+                        const SizedBox(height: 14),
+                        TextField(controller: nameC, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'الاسم الرباعي كامل', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))),
+                        const SizedBox(height: 10),
+                        TextField(controller: codeC, maxLength: 3, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: '3 رموز - مثال @@#', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))),
+                        const SizedBox(height: 10),
+                        TextField(controller: passC, obscureText: true, maxLength: 8, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: 'كلمة سر 8 - ارقام + رموز', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))),
+                        const SizedBox(height: 10),
+                        SwitchListTile(title: const Text('وضع الشبح', style: TextStyle(color: Colors.white)), value: ghost, onChanged: (v) { setState(() { ghost = v; }); }),
+                        const SizedBox(height: 10),
+                        SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen, padding: const EdgeInsets.all(14)), onPressed: login, child: const Text('دخول', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
                       ],
                     ),
                   ),
@@ -48,16 +80,135 @@ jobs:
               );
             }
           }
+          class HomePage extends StatefulWidget {
+            final String myName;
+            final bool ghost;
+            const HomePage({super.key, required this.myName, required this.ghost});
+            @override
+            State<HomePage> createState() => HomeState();
+          }
+          class HomeState extends State<HomePage> {
+            int sub = 0;
+            List<String> users = ['محمد احمد علي حسن', 'أحمد محمد سعيد علي', 'سارة محمد احمد علي'];
+            List<String> groups = ['قروب واتساب الأكاديمي', 'قروب المشروع'];
+            List<String> comms = ['مجتمع الأكاديمي - مثبت'];
+            List<String> channels = ['قناة الشعر - مثبت', 'قناة المبرمجين - مثبت', 'قناة الأكاديميين - مثبت'];
+            @override
+            Widget build(BuildContext context) {
+              bool owner = widget.myName.trim() == ownerName;
+              List<String> items = sub == 0 ? users : sub == 1 ? groups : sub == 2 ? comms : channels;
+              return Scaffold(
+                appBar: AppBar(
+                  backgroundColor: waDark,
+                  title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.myName, style: const TextStyle(color: Colors.white, fontSize: 14)), Text(widget.ghost ? 'مخفي' : 'متصل الآن', style: const TextStyle(color: waGreen, fontSize: 11))]),
+                  actions: [if (owner) const Padding(padding: EdgeInsets.all(12), child: Text('المالك', style: TextStyle(color: Colors.yellow)))],
+                ),
+                body: Column(
+                  children: [
+                    Container(width: double.infinity, padding: const EdgeInsets.all(10), color: const Color(0xFFFFF3CD), child: const Text('اهلا في واتساب الأكاديمي - المحاضرة بكرة 9', style: TextStyle(fontSize: 13))),
+                    Row(children: [for (int i = 0; i < 4; i++) Expanded(child: InkWell(onTap: () { setState(() { sub = i; }); }, child: Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: sub == i ? waGreen : Colors.transparent, width: 3))), child: Text(['الدردشات', 'مجموعات', 'مجتمع', 'قنوات'][i], textAlign: TextAlign.center, style: TextStyle(color: sub == i ? waGreen : Colors.grey, fontWeight: FontWeight.bold, fontSize: 13)))))]),
+                    Expanded(child: ListView.builder(itemCount: items.length, itemBuilder: (c, i) { return ListTile(leading: CircleAvatar(backgroundColor: waGreen, child: Text(items[i][0], style: const TextStyle(color: Colors.white))), title: Text(items[i]), subtitle: const Text('دردشة خاصة'), trailing: const Icon(Icons.chat, color: waGreen), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: items[i], isAi: false))); }); })),
+                  ],
+                ),
+                bottomNavigationBar: BottomNavigationBar(
+                  selectedItemColor: waDark,
+                  onTap: (v) { if (v == 1) { Navigator.push(context, MaterialPageRoute(builder: (_) => AiPage(myName: widget.myName))); } },
+                  items: const [BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'الدردشات'), BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'بنات AI'), BottomNavigationBarItem(icon: Icon(Icons.circle), label: 'الحالات'), BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'الإعدادات')],
+                ),
+                floatingActionButton: FloatingActionButton(
+                  backgroundColor: waGreen,
+                  onPressed: () async {
+                    final c = TextEditingController();
+                    final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('انشاء؟ اكتب الاسم'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('انشاء'))]));
+                    if (r != null && r.isNotEmpty) { setState(() { if (sub == 1) { groups.add(r); } else if (sub == 2) { comms.add(r); } else if (sub == 3) { channels.add(r); } else { users.add(r); } }); }
+                  },
+                  child: const Icon(Icons.add, color: Colors.white),
+                ),
+              );
+            }
+          }
+          class AiPage extends StatelessWidget {
+            final String myName;
+            const AiPage({super.key, required this.myName});
+            @override
+            Widget build(BuildContext context) {
+              List<String> girls = ['عبدالله', 'سعود', 'فيصل', 'خالد'];
+              List<String> infos = ['قائد الدعم - يرد بذكاء', 'قصة المالك عبد الفتاح محمد محمد الزوطي', 'رؤية واتساب الأكاديمي', 'انجليزي بسيط - كلمة كل يوم'];
+              return Scaffold(
+                appBar: AppBar(backgroundColor: waDark, title: const Text('بنات AI', style: TextStyle(color: Colors.white))),
+                body: ListView.builder(itemCount: girls.length, itemBuilder: (c, i) { return Card(margin: const EdgeInsets.all(8), child: ListTile(leading: CircleAvatar(backgroundColor: waDark, child: Text(girls[i][0], style: const TextStyle(color: Colors.white))), title: Text(girls[i]), subtitle: Text(infos[i]), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: girls[i], isAi: true))); })); }),
+              );
+            }
+          }
+          class ChatPage extends StatefulWidget {
+            final String name;
+            final bool isAi;
+            const ChatPage({super.key, required this.name, required this.isAi});
+            @override
+            State<ChatPage> createState() => ChatState();
+          }
+          class ChatState extends State<ChatPage> {
+            final ctrl = TextEditingController();
+            List<String> texts = [];
+            List<bool> mines = [];
+            @override
+            void initState() {
+              super.initState();
+              if (widget.isAi) { texts.add('اهلا بك انا ${widget.name}'); mines.add(false); }
+            }
+            String bot(String m) {
+              if (widget.name.contains('سعود')) { return 'قصة المالك: عبد الفتاح محمد محمد الزوطي - من وشحة حجة - الحلم: واتساب الأكاديمي'; }
+              if (widget.name.contains('فيصل')) { return 'فكرة واتساب الأكاديمي: جامعتك كلها في هاتفك - محاضرات وواجبات ودردشة'; }
+              if (widget.name.contains('خالد')) { return 'Yalla Today: I am strong = انا قوي'; }
+              if (m.contains('دخول') || m.contains('حساب')) { return 'حل مشكلة الدخول: تأكد ان اسمك رباعي + 3 رموز + كلمة سر 8 ارقام + رموز'; }
+              return 'وصلت رسالتك - اكتب: قصة المالك / شرح التطبيق / دخول';
+            }
+            void send() {
+              String t = ctrl.text.trim();
+              if (t.isEmpty) { return; }
+              setState(() { texts.add(t); mines.add(true); ctrl.clear(); });
+              if (widget.isAi) {
+                String r = bot(t);
+                Future.delayed(const Duration(milliseconds: 600), () { if (!mounted) { return; } setState(() { texts.add(r); mines.add(false); }); });
+              }
+            }
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                appBar: AppBar(backgroundColor: waDark, title: Text(widget.name, style: const TextStyle(color: Colors.white, fontSize: 15))),
+                body: Column(
+                  children: [
+                    Expanded(child: ListView.builder(padding: const EdgeInsets.all(10), itemCount: texts.length, itemBuilder: (c, i) { return Align(alignment: mines[i] ? Alignment.centerRight : Alignment.centerLeft, child: Container(margin: const EdgeInsets.symmetric(vertical: 4), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: mines[i] ? const Color(0xFFDCF8C6) : Colors.white, borderRadius: BorderRadius.circular(12)), child: Text(texts[i]))); })),
+                    Container(color: Colors.white, padding: const EdgeInsets.all(8), child: Row(children: [Expanded(child: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'اكتب رسالتك...', border: InputBorder.none), onSubmitted: (_) => send())), IconButton(icon: const Icon(Icons.send, color: waDark), onPressed: send)])),
+                  ],
+                ),
+              );
+            }
+          }
           DART
-          echo "=== تحليل الكود ==="
+          cat > pubspec.yaml <<'YAML'
+          name: academic
+          description: واتساب الاكاديمي
+          publish_to: 'none'
+          version: 1.0.0+1
+          environment:
+            sdk: '>=3.2.0 <4.0.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+          flutter:
+            uses-material-design: true
+          YAML
+          rm -f pubspec.lock
+          flutter pub get
           flutter analyze
-          echo "=== بناء ==="
           flutter build apk --debug
-          echo "=== نتيجة البناء EXIT=$? ==="
-          ls -lh build/app/outputs/flutter-apk/ || echo "مافي APK"
           mkdir -p /tmp/apk_out
-          cp build/app/outputs/flutter-apk/app-debug.apk /tmp/apk_out/academic-V73-NAHAI.apk || echo "فشل النسخ"
-          ls -lh /tmp/apk_out/ || true
+          cp build/app/outputs/flutter-apk/app-debug.apk /tmp/apk_out/academic-V74-NAHAI.apk
+          ls -lh /tmp/apk_out/
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: academic-V73, path: /tmp/apk_out/*}
+        with: {name: academic-V74, path: /tmp/apk_out/*}
