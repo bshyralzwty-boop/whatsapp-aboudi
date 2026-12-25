@@ -1,4 +1,4 @@
-name: Build V86 - تحميل قوي ما يفشل
+name: Build V88 - يثبت اكيد
 "on":
   workflow_dispatch:
 jobs:
@@ -7,23 +7,17 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
       - uses: actions/setup-java@v4
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.24.5', channel: 'stable', cache: true}
-      - uses: actions/cache@v4
-        with:
-          path: ~/.gradle/caches
-          key: gradle-v86-${{ runner.os }}
-          restore-keys: gradle-v86-
-      - name: V86 - بناء مع اعادة محاولة
+      - name: V88
         run: |
-          set +e
-          export GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.network.retry=5"
-          cd /tmp
-          flutter create -t app --org com.academic.whatsapp --project-name academic newapp
-          cd /tmp/newapp
+          set -e
+          pwd
+          ls -la
+          flutter create -t app --org com.academic.whatsapp --project-name academic app_build
+          cd app_build
           rm -rf test lib/main.dart || true
           cat > lib/main.dart <<'DART'
           import 'package:flutter/material.dart';
@@ -128,11 +122,11 @@ jobs:
             @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: GestureDetector(onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => TeamProfilePage(name: widget.name))); }, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.name, style: const TextStyle(color: Colors.white, fontSize: 15)), Text(ghostMode ? 'آخر ظهور مخفي' : 'متصل الآن - يرد بسرعة', style: const TextStyle(color: waGreen, fontSize: 11))])), actions: [IconButton(icon: const Icon(Icons.call, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => CallPage(name: widget.name))); })]), body: Container(color: const Color(0xFFEFEAE2), child: Column(children: [Container(width: double.infinity, padding: const EdgeInsets.all(8), color: const Color(0xFFE8F5E9), child: const Text('دردش وتعلم براحتك - خصوصيتك خط احمر - محد يشوف محادثتك', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))), Expanded(child: ListView.builder(padding: const EdgeInsets.all(10), itemCount: texts.length, itemBuilder: (c, i) { return GestureDetector(onLongPress: () async { await Clipboard.setData(ClipboardData(text: texts[i])); if (context.mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ'))); } }, child: Align(alignment: mines[i] ? Alignment.centerRight : Alignment.centerLeft, child: Container(margin: const EdgeInsets.symmetric(vertical: 4), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: mines[i] ? const Color(0xFFDCF8C6) : Colors.white, borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(texts[i]), const SizedBox(height: 4), Text(ghostMode ? 'تم الارسال' : '10:30 م', style: const TextStyle(fontSize: 10, color: Colors.grey))])))); })), if (typing && !ghostMode) const Padding(padding: EdgeInsets.all(8), child: Align(alignment: Alignment.centerLeft, child: Text('يكتب الآن...', style: TextStyle(color: Colors.grey)))), Container(height: 40, color: Colors.white, child: ListView(scrollDirection: Axis.horizontal, children: [for (String e in emojis) GestureDetector(onTap: () { ctrl.text = ctrl.text + e; }, child: Padding(padding: const EdgeInsets.all(8), child: Text(e, style: const TextStyle(fontSize: 22))))])), Container(color: Colors.white, padding: const EdgeInsets.all(8), child: Row(children: [Expanded(child: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'اكتب رسالتك - دردش براحتك', border: InputBorder.none), onSubmitted: (_) => send())), IconButton(icon: const Icon(Icons.send, color: waDark), onPressed: send)]))]))); }
           }
           DART
-          cat > pubspec.yaml <<'YAML'
+          cat > app_build/pubspec.yaml <<'YAML'
           name: academic
           description: واتساب الاكاديمي
           publish_to: 'none'
-          version: 1.0.0+6
+          version: 1.0.0+8
           environment:
             sdk: '>=3.2.0 <4.0.0'
           dependencies:
@@ -145,13 +139,14 @@ jobs:
           flutter:
             uses-material-design: true
           YAML
-          rm -f pubspec.lock
+          cd app_build
           flutter pub get
-          for i in 1 2 3; do echo "محاولة بناء رقم $i"; flutter build apk --debug && break || sleep 30; done
-          ls -lh build/app/outputs/flutter-apk/
-          mkdir -p $GITHUB_WORKSPACE/apk_out
-          cp build/app/outputs/flutter-apk/app-debug.apk $GITHUB_WORKSPACE/apk_out/academic-V86-NAHAI.apk
-          ls -lh $GITHUB_WORKSPACE/apk_out/
+          flutter analyze
+          flutter build apk --debug
+          ls -lh build/app/outputs/flutter-apk/app-debug.apk
+          cd ..
+          mkdir -p apk_out
+          cp app_build/build/app/outputs/flutter-apk/app-debug.apk apk_out/academic-V88-NAHAI.apk
+          ls -lh apk_out/
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: academic-V86, path: apk_out/*}
+        with: {name: academic-V88, path: apk_out/*.apk}
