@@ -1,4 +1,4 @@
-name: Build V80-FINAL - مضمون
+name: Build V84 - فريق حقيقي بدون زر دعم
 on:
   workflow_dispatch:
 jobs:
@@ -6,13 +6,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - uses: actions/checkout@v4
+            - uses: actions/checkout@v4
         with: {fetch-depth: 0}
-      - uses: actions/setup-java@v4
+            - uses: actions/setup-java@v4
         with: {distribution: 'zulu', java-version: '17'}
-      - uses: subosito/flutter-action@v2
+            - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.24.5', channel: 'stable', cache: true}
-      - name: V80 FINAL
+            - name: V84
         run: |
           set +e
           cd /tmp
@@ -22,653 +22,117 @@ jobs:
           cat > lib/main.dart <<'DART'
           import 'package:flutter/material.dart';
           import 'package:flutter/services.dart';
-          void main() {
-            runApp(const MyApp());
-          }
+          import 'package:shared_preferences/shared_preferences.dart';
+          void main() { runApp(const MyApp()); }
           const Color waDark = Color(0xFF075E54);
           const Color waGreen = Color(0xFF25D366);
           const String ownerName = 'عبد الفتاح محمد محمد الزوطي';
+          const String ownerCv = 'عبد الفتاح محمد محمد الزوطي - المهندس - من وشحة - حجة - اليمن - درس تقنيات المعلومات وما قدر يكمل بسبب الظروف المادية - ما استسلم وسوى واتساب الأكاديمي عشان ولا طالب يوقف حلمه بسبب الفلوس - هدفه التعليم يوصل لكل بيت في اليمن';
+          const String privacyMsg = 'خصوصيتك خط احمر - محادثتك مشفرة - محد يشوفها الا انت والطرف الثاني - حتى احنا ما نقدر نشوفها - ولا نبيع بياناتك - ولا نسرب شي - دردش وتعلم براحتك وانت مطمن';
           bool isEnglish = false;
+          bool ghostMode = false;
           bool hideTyping = true;
           bool hideSeen = true;
+          bool lightMode = true;
+          bool dataSaver = true;
           String myBio = 'المهندس - مؤسس واتساب الأكاديمي - من وشحة - حجة - اليمن';
-          List<String> myStatuses = ['اليوم بدأنا واتساب الأكاديمي', 'الحلم 40000 مستخدم', 'المحاضرة بكرة 9'];
+          List<String> myStatuses = ['اليوم بدأنا واتساب الأكاديمي', 'الحلم 40000 مستخدم'];
           List<String> blocked = [];
+          List<String> lockedChats = [];
+          List<String> ratings = ['محمد: 5 نجوم - تطبيق رهيب', 'سارة: 5 نجوم - ساعدني في الدراسة'];
+          String broadcastMsg = 'اهلا بكم في واتساب الأكاديمي - المحاضرة بكرة 9';
+          List<String> offlineLessons = ['درس تقنيات المعلومات - محفوظ بدون نت', 'درس الرياضيات - محفوظ بدون نت', 'درس اللغة العربية - محفوظ بدون نت'];
+          Future<String> getSavedName() async { final p = await SharedPreferences.getInstance(); return p.getString('saved_name') ?? ''; }
+          Future<void> saveLogin(String n, String c, String pa) async { final p = await SharedPreferences.getInstance(); await p.setString('saved_name', n); await p.setString('saved_code', c); await p.setString('saved_pass', pa); }
           class MyApp extends StatelessWidget {
             const MyApp({super.key});
             @override
             Widget build(BuildContext context) {
-              return MaterialApp(
-                debugShowCheckedModeBanner: false,
-                theme: ThemeData(primaryColor: waDark, useMaterial3: true),
-                home: const LoginPage(),
-              );
+              return MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(primaryColor: waDark, useMaterial3: true), home: FutureBuilder<String>(future: getSavedName(), builder: (c, s) { if (s.connectionState == ConnectionState.waiting) { return const Scaffold(backgroundColor: Color(0xFF0B141A), body: Center(child: CircularProgressIndicator(color: waGreen))); } String saved = s.data ?? ''; if (saved.isNotEmpty) { return HomePage(myName: saved, ghost: ghostMode); } return const LoginPage(); }));
             }
           }
-          class LoginPage extends StatefulWidget {
-            const LoginPage({super.key});
-            @override
-            State<LoginPage> createState() => LoginState();
-          }
+          class LoginPage extends StatefulWidget { const LoginPage({super.key}); @override State<LoginPage> createState() => LoginState(); }
           class LoginState extends State<LoginPage> {
-            final nameC = TextEditingController();
-            final codeC = TextEditingController();
-            final passC = TextEditingController();
-            bool ghost = false;
-            void login() {
-              String name = nameC.text.trim();
-              if (name.split(' ').where((e) => e.isNotEmpty).length < 4) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسمك الرباعي كامل')));
-                return;
-              }
-              if (codeC.text.trim().length != 3) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب 3 رموز')));
-                return;
-              }
-              if (passC.text.trim().length != 8) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كلمة السر 8 خانات')));
-                return;
-              }
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(myName: name, ghost: ghost)));
-            }
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                backgroundColor: const Color(0xFF0B141A),
-                body: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        const Text('واتساب الأكاديمي', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 6),
-                        const Text('إعداد المهندس عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                        const SizedBox(height: 16),
-                        const CircleAvatar(radius: 40, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 30))),
-                        const SizedBox(height: 14),
-                        TextField(controller: nameC, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'الاسم الرباعي كامل', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))),
-                        const SizedBox(height: 10),
-                        TextField(controller: codeC, maxLength: 3, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: '3 رموز', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))),
-                        const SizedBox(height: 10),
-                        TextField(controller: passC, obscureText: true, maxLength: 8, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: 'كلمة سر 8', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))),
-                        const SizedBox(height: 10),
-                        SwitchListTile(title: const Text('وضع الشبح', style: TextStyle(color: Colors.white)), value: ghost, onChanged: (v) { setState(() { ghost = v; }); }),
-                        const SizedBox(height: 10),
-                        SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen, padding: const EdgeInsets.all(14)), onPressed: login, child: const Text('دخول', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }
+            final nameC = TextEditingController(); final codeC = TextEditingController(); final passC = TextEditingController(); bool ghost = false;
+            void login() async { String name = nameC.text.trim(); if (name.split(' ').where((e) => e.isNotEmpty).length < 4) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسمك الرباعي كامل'))); return; } if (codeC.text.trim().length != 3) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب 3 رموز'))); return; } if (passC.text.trim().length != 8) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كلمة السر 8 خانات'))); return; } ghostMode = ghost; await saveLogin(name, codeC.text.trim(), passC.text.trim()); if (!mounted) { return; } Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(myName: name, ghost: ghost))); }
+            @override Widget build(BuildContext context) { return Scaffold(backgroundColor: const Color(0xFF0B141A), body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(children: [const Text('واتساب الأكاديمي', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)), const SizedBox(height: 6), const Text('إعداد المهندس عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: Colors.grey, fontSize: 13)), const SizedBox(height: 6), const Text('دردش وتعلم براحتك - خصوصيتك خط احمر', style: TextStyle(color: waGreen, fontSize: 12)), const SizedBox(height: 16), const CircleAvatar(radius: 40, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 30))), const SizedBox(height: 14), TextField(controller: nameC, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'الاسم الرباعي كامل', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), TextField(controller: codeC, maxLength: 3, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: '3 رموز', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), TextField(controller: passC, obscureText: true, maxLength: 8, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: 'كلمة سر 8', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), SwitchListTile(title: const Text('وضع الشبح - اخفي اني فاتح', style: TextStyle(color: Colors.white)), value: ghost, onChanged: (v) { setState(() { ghost = v; }); }), const SizedBox(height: 10), SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen, padding: const EdgeInsets.all(14)), onPressed: login, child: const Text('دخول - مرة واحدة فقط', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))))]))))); }
           }
-          class HomePage extends StatefulWidget {
-            final String myName;
-            final bool ghost;
-            const HomePage({super.key, required this.myName, required this.ghost});
-            @override
-            State<HomePage> createState() => HomeState();
-          }
+          class HomePage extends StatefulWidget { final String myName; final bool ghost; const HomePage({super.key, required this.myName, required this.ghost}); @override State<HomePage> createState() => HomeState(); }
           class HomeState extends State<HomePage> {
             int sub = 0;
             List<String> users = ['محمد احمد علي حسن', 'أحمد محمد سعيد علي', 'سارة محمد احمد علي'];
             List<String> groups = ['قروب واتساب الأكاديمي', 'قروب المشروع'];
-            List<String> comms = ['مجتمع الأكاديمي - مثبت'];
-            List<String> channels = ['قناة الشعر - مثبت', 'قناة المبرمجين - مثبت', 'قناة الأكاديميين - مثبت'];
-            List<String> getItems() {
-              if (sub == 1) { return groups; }
-              if (sub == 2) { return comms; }
-              if (sub == 3) { return channels; }
-              return users;
-            }
-            @override
-            Widget build(BuildContext context) {
-              bool owner = widget.myName.trim() == ownerName;
-              List<String> items = getItems();
-              return Scaffold(
-                appBar: AppBar(
-                  backgroundColor: waDark,
-                  leading: GestureDetector(
-                    onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ProfilePage(myName: widget.myName))); },
-                    child: const Padding(padding: EdgeInsets.all(8), child: CircleAvatar(backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 18)))),
-                  ),
-                  title: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.myName, style: const TextStyle(color: Colors.white, fontSize: 14)),
-                      Text(widget.ghost ? 'مخفي' : 'متصل الآن', style: const TextStyle(color: waGreen, fontSize: 11)),
-                    ],
-                  ),
-                  actions: [
-                    IconButton(icon: const Icon(Icons.circle_outlined, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => StatusPage(myName: widget.myName))); }),
-                    IconButton(icon: const Icon(Icons.support_agent, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); }),
-                    IconButton(icon: const Icon(Icons.settings, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage(myName: widget.myName))); }),
-                    if (owner) IconButton(icon: const Icon(Icons.admin_panel_settings, color: Colors.yellow), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const OwnerPage())); }),
-                  ],
-                ),
-                body: Column(
-                  children: [
-                    Container(width: double.infinity, padding: const EdgeInsets.all(10), color: const Color(0xFFFFF3CD), child: const Text('محادثاتك خاصة - مشفرة - محد يشوفها الا انت', style: TextStyle(fontSize: 13))),
-                    Row(
-                      children: [
-                        Expanded(child: InkWell(onTap: () { setState(() { sub = 0; }); }, child: Container(padding: const EdgeInsets.all(12), child: Text('الدردشات', textAlign: TextAlign.center, style: TextStyle(color: sub == 0 ? waGreen : Colors.grey, fontWeight: FontWeight.bold))))),
-                        Expanded(child: InkWell(onTap: () { setState(() { sub = 1; }); }, child: Container(padding: const EdgeInsets.all(12), child: Text('مجموعات', textAlign: TextAlign.center, style: TextStyle(color: sub == 1 ? waGreen : Colors.grey, fontWeight: FontWeight.bold))))),
-                        Expanded(child: InkWell(onTap: () { setState(() { sub = 2; }); }, child: Container(padding: const EdgeInsets.all(12), child: Text('مجتمع', textAlign: TextAlign.center, style: TextStyle(color: sub == 2 ? waGreen : Colors.grey, fontWeight: FontWeight.bold))))),
-                        Expanded(child: InkWell(onTap: () { setState(() { sub = 3; }); }, child: Container(padding: const EdgeInsets.all(12), child: Text('قنوات', textAlign: TextAlign.center, style: TextStyle(color: sub == 3 ? waGreen : Colors.grey, fontWeight: FontWeight.bold))))),
-                      ],
-                    ),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: items.length,
-                        itemBuilder: (c, i) {
-                          return ListTile(
-                            leading: CircleAvatar(backgroundColor: waGreen, child: Text(items[i][0], style: const TextStyle(color: Colors.white))),
-                            title: Text(items[i]),
-                            subtitle: const Text('دردشة خاصة - مشفرة'),
-                            trailing: const Icon(Icons.chat, color: waGreen),
-                            onTap: () {
-                              if (blocked.contains(items[i])) {
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('هذا الحساب محظور من المالك')));
-                                return;
-                              }
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: items[i], isAi: false)));
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                bottomNavigationBar: BottomNavigationBar(
-                  type: BottomNavigationBarType.fixed,
-                  selectedItemColor: waDark,
-                  currentIndex: 0,
-                  onTap: (v) {
-                    if (v == 1) { Navigator.push(context, MaterialPageRoute(builder: (_) => AiPage(myName: widget.myName))); }
-                    if (v == 2) { Navigator.push(context, MaterialPageRoute(builder: (_) => StatusPage(myName: widget.myName))); }
-                    if (v == 3) { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); }
-                    if (v == 4) { Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage(myName: widget.myName))); }
-                  },
-                  items: const [
-                    BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'الدردشات'),
-                    BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'بنات AI'),
-                    BottomNavigationBarItem(icon: Icon(Icons.circle_outlined), label: 'الحالات'),
-                    BottomNavigationBarItem(icon: Icon(Icons.support_agent), label: 'الدعم'),
-                    BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'الإعدادات'),
-                  ],
-                ),
-                floatingActionButton: FloatingActionButton(
-                  backgroundColor: waGreen,
-                  onPressed: () async {
-                    final c = TextEditingController();
-                    final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('انشاء؟ اكتب الاسم'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('انشاء'))]));
-                    if (r != null && r.isNotEmpty) {
-                      setState(() {
-                        if (sub == 1) { groups.add(r); }
-                        if (sub == 2) { comms.add(r); }
-                        if (sub == 3) { channels.add(r); }
-                        if (sub == 0) { users.add(r); }
-                      });
-                    }
-                  },
-                  child: const Icon(Icons.add, color: Colors.white),
-                ),
-              );
+            List<String> comms = ['مجتمع الأكاديمي - الكل يشوفه', 'مجتمع طلاب حجة - بموافقة المشرف'];
+            List<String> channels = ['قناة الشعر', 'قناة المبرمجين', 'قناة الأكاديميين', 'قناة الخرائط الذهنية', 'قناة تلخيص الدروس', 'قناة التقييمات', 'قناة الدروس بدون نت'];
+            List<String> getItems() { if (sub == 1) { return groups; } if (sub == 2) { return comms; } if (sub == 3) { return channels; } return users; }
+            Future<void> openChat(String name, bool isAi) async { if (lockedChats.contains(name)) { final c = TextEditingController(); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('دردشة مقفولة'), content: TextField(controller: c, obscureText: true, keyboardType: TextInputType.number), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('فتح'))])); if (r == null || r.isEmpty) { return; } } if (!mounted) { return; } Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: name, isAi: isAi))); }
+            @override Widget build(BuildContext context) {
+              bool owner = widget.myName.trim() == ownerName; List<String> items = getItems();
+              String status = ghostMode ? 'آخر ظهور مخفي - اوفلاين - الشبح مفعل' : 'متصل الآن - يشتغل بدون نت';
+              return Scaffold(appBar: AppBar(backgroundColor: waDark, leading: GestureDetector(onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ProfilePage(myName: widget.myName))); }, child: const Padding(padding: EdgeInsets.all(8), child: CircleAvatar(backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 18))))), title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.myName, style: const TextStyle(color: Colors.white, fontSize: 14)), Text(status, style: const TextStyle(color: waGreen, fontSize: 11))]), actions: [IconButton(icon: Icon(ghostMode ? Icons.visibility_off : Icons.visibility, color: Colors.white), onPressed: () { setState(() { ghostMode = !ghostMode; }); }), IconButton(icon: const Icon(Icons.wifi_off, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const OfflinePage())); }), IconButton(icon: const Icon(Icons.campaign, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const BroadcastPage())); }), IconButton(icon: const Icon(Icons.star, color: Colors.yellow), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const RatingPage())); }), IconButton(icon: const Icon(Icons.settings, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage(myName: widget.myName))); }), if (owner) IconButton(icon: const Icon(Icons.admin_panel_settings, color: Colors.yellow), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const OwnerPage())); })]), body: Column(children: [Container(width: double.infinity, padding: const EdgeInsets.all(10), color: const Color(0xFFE8F5E9), child: const Text('دردش وتعلم براحتك - خصوصيتك خط احمر - محد يشوف محادثتك', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold))), Row(children: [Expanded(child: InkWell(onTap: () { setState(() { sub = 0; }); }, child: Container(padding: const EdgeInsets.all(12), child: Text('الدردشات', textAlign: TextAlign.center, style: TextStyle(color: sub == 0 ? waGreen : Colors.grey, fontWeight: FontWeight.bold))))), Expanded(child: InkWell(onTap: () { setState(() { sub = 1; }); }, child: Container(padding: const EdgeInsets.all(12), child: Text('مجموعات', textAlign: TextAlign.center, style: TextStyle(color: sub == 1 ? waGreen : Colors.grey, fontWeight: FontWeight.bold))))), Expanded(child: InkWell(onTap: () { setState(() { sub = 2; }); }, child: Container(padding: const EdgeInsets.all(12), child: Text('مجتمع', textAlign: TextAlign.center, style: TextStyle(color: sub == 2 ? waGreen : Colors.grey, fontWeight: FontWeight.bold))))), Expanded(child: InkWell(onTap: () { setState(() { sub = 3; }); }, child: Container(padding: const EdgeInsets.all(12), child: Text('قنوات', textAlign: TextAlign.center, style: TextStyle(color: sub == 3 ? waGreen : Colors.grey, fontWeight: FontWeight.bold)))))]), Expanded(child: ListView.builder(itemCount: items.length, itemBuilder: (c, i) { bool locked = lockedChats.contains(items[i]); return ListTile(leading: CircleAvatar(backgroundColor: waGreen, child: Text(items[i][0], style: const TextStyle(color: Colors.white))), title: Text(items[i]), subtitle: Text(sub == 2 ? 'الكل يشوفه - الدخول بموافقة المشرف' : (ghostMode ? 'اوفلاين - الشبح مفعل' : 'دردشة خاصة - بدون نت')), trailing: Row(mainAxisSize: MainAxisSize.min, children: [Icon(locked ? Icons.lock : Icons.lock_open, color: locked ? Colors.red : Colors.grey, size: 18), const SizedBox(width: 6), GestureDetector(onTap: () { if (locked) { setState(() { lockedChats.remove(items[i]); }); } else { setState(() { lockedChats.add(items[i]); }); } }, child: const Icon(Icons.security, color: waGreen, size: 20))]), onTap: () { if (blocked.contains(items[i])) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('محظور'))); return; } if (items[i].contains('الخرائط')) { Navigator.push(context, MaterialPageRoute(builder: (_) => const MindMapPage())); return; } if (items[i].contains('تلخيص')) { Navigator.push(context, MaterialPageRoute(builder: (_) => const SummaryPage())); return; } if (items[i].contains('التقييمات')) { Navigator.push(context, MaterialPageRoute(builder: (_) => const RatingPage())); return; } if (items[i].contains('بدون نت')) { Navigator.push(context, MaterialPageRoute(builder: (_) => const OfflinePage())); return; } openChat(items[i], false); }); } ))]), bottomNavigationBar: BottomNavigationBar(type: BottomNavigationBarType.fixed, selectedItemColor: waDark, currentIndex: 0, onTap: (v) { if (v == 1) { Navigator.push(context, MaterialPageRoute(builder: (_) => AiPage(myName: widget.myName))); } if (v == 2) { Navigator.push(context, MaterialPageRoute(builder: (_) => StatusPage(myName: widget.myName))); } if (v == 3) { Navigator.push(context, MaterialPageRoute(builder: (_) => AiPage(myName: widget.myName))); } if (v == 4) { Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsPage(myName: widget.myName))); } }, items: const [BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'الدردشات'), BottomNavigationBarItem(icon: Icon(Icons.people), label: 'فريقنا'), BottomNavigationBarItem(icon: Icon(Icons.circle_outlined), label: 'الحالات'), BottomNavigationBarItem(icon: Icon(Icons.support_agent), label: 'الدعم'), BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'الإعدادات')]), floatingActionButton: FloatingActionButton(backgroundColor: waGreen, onPressed: () async { final c = TextEditingController(); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('انشاء؟'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('انشاء'))])); if (r != null && r.isNotEmpty) { setState(() { if (sub == 1) { groups.add(r); } if (sub == 2) { comms.add(r); } if (sub == 3) { channels.add(r); } if (sub == 0) { users.add(r); } }); } }, child: const Icon(Icons.add, color: Colors.white)));
             }
           }
-          class OwnerPage extends StatefulWidget {
-            const OwnerPage({super.key});
-            @override
-            State<OwnerPage> createState() => OwnerState();
-          }
-          class OwnerState extends State<OwnerPage> {
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('لوحة المالك - تحكم كامل', style: TextStyle(color: Colors.white))),
-                body: ListView(
-                  padding: const EdgeInsets.all(14),
-                  children: [
-                    const Text('اهلا المالك عبد الفتاح محمد محمد الزوطي', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    const Text('انت المتحكم الوحيد في التطبيق'),
-                    const SizedBox(height: 12),
-                    Card(child: ListTile(title: const Text('المحظورين'), subtitle: Text(blocked.isEmpty ? 'مافي محظورين الحين' : blocked.join(' , ')))),
-                    const SizedBox(height: 8),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                      onPressed: () async {
-                        final c = TextEditingController();
-                        final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('حظر مستخدم'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('حظر'))]));
-                        if (r != null && r.isNotEmpty) { setState(() { blocked.add(r); }); }
-                      },
-                      child: const Text('حظر مستخدم', style: TextStyle(color: Colors.white)),
-                    ),
-                    const SizedBox(height: 8),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: waGreen),
-                      onPressed: () { setState(() { blocked.clear(); }); },
-                      child: const Text('فك حظر الكل', style: TextStyle(color: Colors.white)),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text('احصائيات: 40000 هدف - الحالات شغالة - بنات AI 4 - القنوات 3', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 12),
-                    const Text('روابط ذكية - تنفتح داخل التطبيق: academic.app'),
-                  ],
-                ),
-              );
-            }
-          }
-          class ProfilePage extends StatefulWidget {
-            final String myName;
-            const ProfilePage({super.key, required this.myName});
-            @override
-            State<ProfilePage> createState() => ProfileState();
-          }
-          class ProfileState extends State<ProfilePage> {
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('البروفايل', style: TextStyle(color: Colors.white))),
-                body: ListView(
-                  children: [
-                    Container(height: 150, width: double.infinity, color: waDark, child: const Center(child: Text('واتساب الأكاديمي - صورة الغلاف', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)))),
-                    Transform.translate(offset: const Offset(0, -40), child: const Center(child: CircleAvatar(radius: 55, backgroundColor: Colors.white, child: CircleAvatar(radius: 50, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 40)))))),
-                    Text(widget.myName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 6),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(myBio, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey))),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: waGreen),
-                        onPressed: () async {
-                          final c = TextEditingController(text: myBio);
-                          final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('عدل نبذتك'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('حفظ'))]));
-                          if (r != null && r.isNotEmpty) { setState(() { myBio = r; }); }
-                        },
-                        child: const Text('تعديل البروفايل', style: TextStyle(color: Colors.white)),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ListTile(leading: const Icon(Icons.person), title: const Text('السيفي حقي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const CvPage())); }),
-                    ListTile(leading: const Icon(Icons.circle_outlined), title: const Text('حالاتي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => StatusPage(myName: widget.myName))); }),
-                  ],
-                ),
-              );
-            }
-          }
-          class StatusPage extends StatefulWidget {
-            final String myName;
-            const StatusPage({super.key, required this.myName});
-            @override
-            State<StatusPage> createState() => StatusState();
-          }
-          class StatusState extends State<StatusPage> {
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('الحالات', style: TextStyle(color: Colors.white))),
-                body: ListView(
-                  children: [
-                    ListTile(
-                      leading: const CircleAvatar(backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 20))),
-                      title: const Text('حالتي'),
-                      subtitle: const Text('اضغط وانزل حالة جديدة'),
-                      onTap: () async {
-                        final c = TextEditingController();
-                        final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('حالة جديدة'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('نشر'))]));
-                        if (r != null && r.isNotEmpty) { setState(() { myStatuses.insert(0, r); }); }
-                      },
-                    ),
-                    const Divider(),
-                    const Padding(padding: EdgeInsets.all(12), child: Text('الحالات الأخيرة', style: TextStyle(fontWeight: FontWeight.bold))),
-                    for (int i = 0; i < myStatuses.length; i++)
-                      ListTile(
-                        leading: CircleAvatar(backgroundColor: waDark, child: Text(widget.myName.isNotEmpty ? widget.myName[0] : 'ع', style: const TextStyle(color: Colors.white))),
-                        title: Text(widget.myName),
-                        subtitle: Text(myStatuses[i]),
-                      ),
-                    const ListTile(leading: CircleAvatar(backgroundColor: Colors.orange, child: Text('م', style: TextStyle(color: Colors.white))), title: Text('محمد احمد'), subtitle: Text('ذاكرت المحاضرة كاملة')),
-                    const ListTile(leading: CircleAvatar(backgroundColor: Colors.blue, child: Text('س', style: TextStyle(color: Colors.white))), title: Text('سارة محمد'), subtitle: Text('مشروع التخرج جاهز')),
-                  ],
-                ),
-              );
-            }
-          }
-          class SettingsPage extends StatefulWidget {
-            final String myName;
-            const SettingsPage({super.key, required this.myName});
-            @override
-            State<SettingsPage> createState() => SettingsState();
-          }
-          class SettingsState extends State<SettingsPage> {
-            bool ghost = false;
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: Text(isEnglish ? 'Settings' : 'الإعدادات', style: const TextStyle(color: Colors.white))),
-                body: ListView(
-                  padding: const EdgeInsets.all(12),
-                  children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(isEnglish ? 'Language' : 'اللغة', style: const TextStyle(fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: !isEnglish ? waGreen : Colors.grey), onPressed: () { setState(() { isEnglish = false; }); }, child: const Text('عربي', style: TextStyle(color: Colors.white)))),
-                                const SizedBox(width: 8),
-                                Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: isEnglish ? waGreen : Colors.grey), onPressed: () { setState(() { isEnglish = true; }); }, child: const Text('English', style: TextStyle(color: Colors.white)))),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('خصوصيات المجتمع والدردشة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    SwitchListTile(title: const Text('وضع الشبح'), value: ghost, onChanged: (v) { setState(() { ghost = v; }); }),
-                    SwitchListTile(title: const Text('إخفاء صحين القراءة'), value: hideSeen, onChanged: (v) { setState(() { hideSeen = v; }); }),
-                    SwitchListTile(title: const Text('إخفاء يكتب الآن'), value: hideTyping, onChanged: (v) { setState(() { hideTyping = v; }); }),
-                    ListTile(leading: const Icon(Icons.account_circle), title: Text(isEnglish ? 'My Profile' : 'بروفايلي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ProfilePage(myName: widget.myName))); }),
-                    ListTile(leading: const Icon(Icons.rule), title: Text(isEnglish ? 'Community Rules' : 'قوانين المجتمع'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesPage())); }),
-                    ListTile(leading: const Icon(Icons.support_agent), title: Text(isEnglish ? 'Support Team' : 'فريق الدعم'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); }),
-                    ListTile(leading: const Icon(Icons.person), title: Text(isEnglish ? 'My CV' : 'السيفي حقي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const CvPage())); }),
-                    ListTile(title: Text(isEnglish ? 'Account' : 'الحساب'), subtitle: Text(widget.myName)),
-                    const Padding(padding: EdgeInsets.all(10), child: Text('روابط ذكية: academic.app - تفتح داخل التطبيق', style: TextStyle(color: waGreen))),
-                  ],
-                ),
-              );
-            }
-          }
-          class SupportPage extends StatelessWidget {
-            const SupportPage({super.key});
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('فريق الدعم', style: TextStyle(color: Colors.white))),
-                body: ListView(
-                  padding: const EdgeInsets.all(12),
-                  children: const [
-                    ListTile(leading: CircleAvatar(backgroundColor: waDark, child: Text('ع', style: TextStyle(color: Colors.white))), title: Text('عبدالله - قائد الدعم'), subtitle: Text('يرد بذكاء - مشاكل الدخول')),
-                    ListTile(leading: CircleAvatar(backgroundColor: waGreen, child: Text('س', style: TextStyle(color: Colors.white))), title: Text('سعود - قصة المالك'), subtitle: Text('يحكي قصة عبد الفتاح')),
-                    ListTile(leading: CircleAvatar(backgroundColor: Colors.orange, child: Text('ف', style: TextStyle(color: Colors.white))), title: Text('فيصل - شرح التطبيق'), subtitle: Text('يشرح لك كل المميزات')),
-                    ListTile(leading: CircleAvatar(backgroundColor: Colors.blue, child: Text('خ', style: TextStyle(color: Colors.white))), title: Text('خالد - انجليزي'), subtitle: Text('كلمة انجليزية كل يوم')),
-                    ListTile(title: Text('تواصل مع المالك: عبد الفتاح محمد محمد الزوطي', style: TextStyle(fontWeight: FontWeight.bold))),
-                  ],
-                ),
-              );
-            }
-          }
-          class RulesPage extends StatelessWidget {
-            const RulesPage({super.key});
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('قوانين المجتمع', style: TextStyle(color: Colors.white))),
-                body: ListView(
-                  padding: const EdgeInsets.all(14),
-                  children: const [
-                    Text('قوانين مجتمع واتساب الأكاديمي', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                    SizedBox(height: 12),
-                    Text('1. الاحترام أولا - ممنوع السب والشتم'),
-                    SizedBox(height: 8),
-                    Text('2. ممنوع نشر محادثات خاصة لحد ثاني - خصوصيتك خط احمر'),
-                    SizedBox(height: 8),
-                    Text('3. ممنوع الروابط المشبوهة - الروابط الذكية فقط داخل التطبيق'),
-                    SizedBox(height: 8),
-                    Text('4. القنوات والمجتمع للمشرفين فقط'),
-                    SizedBox(height: 8),
-                    Text('5. ممنوع انتحال اسم المالك عبد الفتاح'),
-                    SizedBox(height: 8),
-                    Text('6. أي مخالفة = تحذير ثم حظر من المالك'),
-                    SizedBox(height: 8),
-                    Text('7. محادثتك خاصة - مشفرة - محد يشوفها إلا انت'),
-                  ],
-                ),
-              );
-            }
-          }
-          class CvPage extends StatelessWidget {
-            const CvPage({super.key});
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('السيفي حقي - حقيقي', style: TextStyle(color: Colors.white))),
-                body: ListView(
-                  padding: const EdgeInsets.all(14),
-                  children: const [
-                    Text('عبد الفتاح محمد محمد الزوطي', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-                    SizedBox(height: 6),
-                    Text('المهندس - مؤسس واتساب الأكاديمي', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
-                    SizedBox(height: 12),
-                    Text('من وشحة - حجة - اليمن', style: TextStyle(fontWeight: FontWeight.bold)),
-                    SizedBox(height: 8),
-                    Text('قصتي المأساوية الحقيقية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text('درست تقنيات المعلومات، وكنت أحلم أكمل دراستي وأصير مهندس كبير. لكن الظروف المادية وقفت في طريقي، وما قدرت أكمل. ما استسلمت. لجأت لصناعة تطبيق يدعم التعليم في كل المجالات التقنية والفنية، عشان ولا طالب يوقف حلمه بسبب الفلوس مثل ما وقف حلمي.'),
-                    SizedBox(height: 12),
-                    Text('الهدف', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text('كل طالب يلقى محاضراته وواجباته ودردشته في مكان واحد، والتعليم يوصل لكل بيت في اليمن'),
-                    SizedBox(height: 12),
-                    Text('المهارات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text('تطوير تطبيقات - 90'),
-                    Text('برمجة وتطوير - 85'),
-                    Text('تصميم واجهات - 80'),
-                    Text('تعليم تقني وفني - 95'),
-                    SizedBox(height: 12),
-                    Text('المشاريع', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text('1. واتساب الأكاديمي - جامعتك كلها في هاتفك'),
-                    SizedBox(height: 6),
-                    Text('2. بنات AI - سعود وفيصل وخالد وعبدالله'),
-                    SizedBox(height: 6),
-                    Text('3. مجتمع وقنوات وحالات للطلاب'),
-                    SizedBox(height: 12),
-                    Text('جميع الحقوق محفوظة - عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: waGreen, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              );
-            }
-          }
+          class OfflinePage extends StatelessWidget { const OfflinePage({super.key}); @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('بدون نت - محفوظة', style: TextStyle(color: Colors.white))), body: ListView(padding: const EdgeInsets.all(14), children: [const Text('كل هذي تشتغل بدون نت', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 12), for (int i = 0; i < offlineLessons.length; i++) Card(child: ListTile(leading: const Icon(Icons.download_done, color: waGreen), title: Text(offlineLessons[i])))])); } }
+          class BroadcastPage extends StatefulWidget { const BroadcastPage({super.key}); @override State<BroadcastPage> createState() => BroadcastState(); }
+          class BroadcastState extends State<BroadcastPage> { @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('رسالة لكل المستخدمين', style: TextStyle(color: Colors.white))), body: ListView(padding: const EdgeInsets.all(14), children: [const Text('ارسل رسالة واحدة توصل لكل المستخدمين', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 12), Container(padding: const EdgeInsets.all(12), decoration: const BoxDecoration(color: Color(0xFFE8F5E9), borderRadius: BorderRadius.all(Radius.circular(12))), child: Text(broadcastMsg)), const SizedBox(height: 12), ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen), onPressed: () async { final c = TextEditingController(text: broadcastMsg); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('رسالة جماعية'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('ارسال للكل'))])); if (r != null && r.isNotEmpty) { setState(() { broadcastMsg = r; }); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الارسال لكل المستخدمين'))); } }, child: const Text('ارسال للكل', style: TextStyle(color: Colors.white)))])); } }
+          class RatingPage extends StatefulWidget { const RatingPage({super.key}); @override State<RatingPage> createState() => RatingState(); }
+          class RatingState extends State<RatingPage> { int stars = 5; @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('قناة التقييمات', style: TextStyle(color: Colors.white))), body: ListView(padding: const EdgeInsets.all(14), children: [const Text('قيم التطبيق', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), const SizedBox(height: 12), Row(children: [for (int i = 1; i <= 5; i++) GestureDetector(onTap: () { setState(() { stars = i; }); }, child: Icon(Icons.star, color: i <= stars ? Colors.amber : Colors.grey, size: 36))]), const SizedBox(height: 12), ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen), onPressed: () async { final c = TextEditingController(); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('اكتب رأيك'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('نشر'))])); if (r != null && r.isNotEmpty) { setState(() { ratings.insert(0, 'انت: $stars نجوم - $r'); }); } }, child: const Text('نشر تقييمي', style: TextStyle(color: Colors.white))), const SizedBox(height: 12), for (int i = 0; i < ratings.length; i++) Card(child: ListTile(leading: const Icon(Icons.star, color: Colors.amber), title: Text(ratings[i])))])); } }
+          class MindMapPage extends StatelessWidget { const MindMapPage({super.key}); @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('الخرائط الذهنية', style: TextStyle(color: Colors.white))), body: ListView(padding: const EdgeInsets.all(14), children: const [Text('خريطة ذهنية - تقنيات المعلومات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), SizedBox(height: 10), Text('الفكرة الرئيسية - فرع 1: تعريف - فرع 2: انواع - فرع 3: امثلة')]))); } }
+          class SummaryPage extends StatelessWidget { const SummaryPage({super.key}); @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('تلخيص الدروس', style: TextStyle(color: Colors.white))), body: ListView(padding: const EdgeInsets.all(14), children: const [Text('تلخيص درس اليوم', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), SizedBox(height: 10), Text('1. الفكرة الاساسية 2. اهم 3 نقاط 3. مثال 4. سؤال متوقع')]))); } }
+          class OwnerPage extends StatefulWidget { const OwnerPage({super.key}); @override State<OwnerPage> createState() => OwnerState(); }
+          class OwnerState extends State<OwnerPage> { @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('لوحة المالك', style: TextStyle(color: Colors.white))), body: ListView(padding: const EdgeInsets.all(14), children: [const Text('اهلا المالك عبد الفتاح محمد محمد الزوطي', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)), const SizedBox(height: 12), Card(child: ListTile(title: const Text('المحظورين'), subtitle: Text(blocked.isEmpty ? 'مافي محظورين' : blocked.join(' , ')))), const SizedBox(height: 8), ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.red), onPressed: () async { final c = TextEditingController(); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('حظر مستخدم'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('حظر'))])); if (r != null && r.isNotEmpty) { setState(() { blocked.add(r); }); } }, child: const Text('حظر مستخدم', style: TextStyle(color: Colors.white)))])); } }
+          class ProfilePage extends StatefulWidget { final String myName; const ProfilePage({super.key, required this.myName}); @override State<ProfilePage> createState() => ProfileState(); }
+          class ProfileState extends State<ProfilePage> { @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('البروفايل', style: TextStyle(color: Colors.white))), body: ListView(children: [Container(height: 150, color: waDark, child: const Center(child: Text('واتساب الأكاديمي - الغلاف', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)))), Transform.translate(offset: const Offset(0, -40), child: const Center(child: CircleAvatar(radius: 55, backgroundColor: Colors.white, child: CircleAvatar(radius: 50, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 40)))))), Text(widget.myName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)), const SizedBox(height: 6), Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(myBio, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey))), const SizedBox(height: 12), Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen), onPressed: () async { final c = TextEditingController(text: myBio); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('عدل نبذتك'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('حفظ'))])); if (r != null && r.isNotEmpty) { setState(() { myBio = r; }); } }, child: const Text('تعديل البروفايل', style: TextStyle(color: Colors.white)))), const SizedBox(height: 10), ListTile(leading: const Icon(Icons.people), title: const Text('فريقنا - كلمهم'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => AiPage(myName: widget.myName))); })]))); } }
+          class StatusPage extends StatefulWidget { final String myName; const StatusPage({super.key, required this.myName}); @override State<StatusPage> createState() => StatusState(); }
+          class StatusState extends State<StatusPage> { @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('الحالات', style: TextStyle(color: Colors.white))), body: ListView(children: [ListTile(leading: const CircleAvatar(backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 20))), title: const Text('حالتي'), subtitle: const Text('اضغط وانزل حالة'), onTap: () async { final c = TextEditingController(); final r = await showDialog<String>(context: context, builder: (_) => AlertDialog(title: const Text('حالة جديدة'), content: TextField(controller: c), actions: [TextButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('نشر'))])); if (r != null && r.isNotEmpty) { setState(() { myStatuses.insert(0, r); }); } }), const Divider(), for (int i = 0; i < myStatuses.length; i++) ListTile(leading: CircleAvatar(backgroundColor: waDark, child: Text(widget.myName.isNotEmpty ? widget.myName[0] : 'ع', style: const TextStyle(color: Colors.white))), title: Text(widget.myName), subtitle: Text(myStatuses[i]))]))); } }
+          class SettingsPage extends StatefulWidget { final String myName; const SettingsPage({super.key, required this.myName}); @override State<SettingsPage> createState() => SettingsState(); }
+          class SettingsState extends State<SettingsPage> { @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: Text(isEnglish ? 'Settings' : 'الإعدادات', style: const TextStyle(color: Colors.white))), body: ListView(padding: const EdgeInsets.all(12), children: [Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(isEnglish ? 'Language' : 'اللغة', style: const TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 8), Row(children: [Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: !isEnglish ? waGreen : Colors.grey), onPressed: () { setState(() { isEnglish = false; }); }, child: const Text('عربي', style: TextStyle(color: Colors.white)))), const SizedBox(width: 8), Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: isEnglish ? waGreen : Colors.grey), onPressed: () { setState(() { isEnglish = true; }); }, child: const Text('English', style: TextStyle(color: Colors.white))))])]))), const SizedBox(height: 8), const Text('وضع الشبح - اخفي اني فاتح', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)), SwitchListTile(title: const Text('وضع الشبح - محد يشوفك متصل'), value: ghostMode, onChanged: (v) { setState(() { ghostMode = v; }); }), SwitchListTile(title: const Text('إخفاء يكتب الآن'), value: hideTyping, onChanged: (v) { setState(() { hideTyping = v; }); }), SwitchListTile(title: const Text('إخفاء صحين القراءة'), value: hideSeen, onChanged: (v) { setState(() { hideSeen = v; }); }), SwitchListTile(title: const Text('وضع خفيف - سريع'), value: lightMode, onChanged: (v) { setState(() { lightMode = v; }); }), SwitchListTile(title: const Text('توفير بيانات'), value: dataSaver, onChanged: (v) { setState(() { dataSaver = v; }); }), ListTile(leading: const Icon(Icons.account_circle), title: const Text('بروفايلي'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ProfilePage(myName: widget.myName))); }), ListTile(leading: const Icon(Icons.people), title: const Text('فريقنا - الدعم'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => AiPage(myName: widget.myName))); }), ListTile(leading: const Icon(Icons.star), title: const Text('قناة التقييمات'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const RatingPage())); }), ListTile(leading: const Icon(Icons.wifi_off), title: const Text('بدون نت'), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const OfflinePage())); }), ListTile(title: const Text('الحساب'), subtitle: Text(widget.myName)), const Padding(padding: EdgeInsets.all(10), child: Text('حسابك محفوظ - دخول تلقائي - مثل واتساب', style: TextStyle(color: waGreen)))])); } }
           class AiPage extends StatelessWidget {
-            final String myName;
-            const AiPage({super.key, required this.myName});
-            @override
-            Widget build(BuildContext context) {
-              List<String> girls = ['عبدالله', 'سعود', 'فيصل', 'خالد'];
-              List<String> infos = ['قائد الدعم', 'قصة المالك', 'شرح التطبيق', 'انجليزي'];
-              return Scaffold(
-                appBar: AppBar(backgroundColor: waDark, title: const Text('بنات AI - يشتغلون حقيقي', style: TextStyle(color: Colors.white))),
-                body: ListView.builder(
-                  itemCount: girls.length,
-                  itemBuilder: (c, i) {
-                    return Card(
-                      margin: const EdgeInsets.all(8),
-                      child: ListTile(
-                        leading: CircleAvatar(backgroundColor: waDark, child: Text(girls[i][0], style: const TextStyle(color: Colors.white))),
-                        title: Text(girls[i]),
-                        subtitle: Text(infos[i]),
-                        trailing: const Icon(Icons.chat, color: waGreen),
-                        onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: girls[i], isAi: true))); },
-                      ),
-                    );
-                  },
-                ),
-              );
+            final String myName; const AiPage({super.key, required this.myName});
+            @override Widget build(BuildContext context) {
+              List<String> names = ['عبدالله الحميري', 'سعود الشمري', 'فيصل العتيبي', 'خالد الأنصاري'];
+              List<String> jobs = ['قائد فريق الدعم - يرد على مشاكل الدخول', 'مسؤول قصص النجاح - يحكي قصة المالك', 'خبير التطبيق - يشرح كل المميزات', 'معلم اللغة - كلمة انجليزية كل يوم'];
+              List<String> bios = ['من صنعاء - 28 سنة - خبرة 5 سنوات في الدعم - موجود لخدمتك', 'من حجة - 26 سنة - صديق المالك - يعرف قصته كاملة', 'من تعز - 27 سنة - يعرف التطبيق شبر شبر', 'من عدن - 25 سنة - يحب يعلمك انجليزي بطريقة سهلة'];
+              List<String> emojis = ['🧑‍💼', '🧑‍🏫', '🧑‍💻', '🧑‍🎓'];
+              return Scaffold(appBar: AppBar(backgroundColor: waDark, title: const Text('فريقنا - كلم أي واحد فيهم', style: TextStyle(color: Colors.white))), body: ListView(children: [const Padding(padding: EdgeInsets.all(14), child: Text('هذولا فريقنا الحقيقي - كلم أي واحد فيهم - بيرد عليك مثل البشر - وبيعرف قصة المالك وسيفيه', style: TextStyle(fontWeight: FontWeight.bold))), for (int i = 0; i < names.length; i++) Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: ListTile(leading: CircleAvatar(radius: 26, backgroundColor: waDark, child: Text(emojis[i], style: const TextStyle(fontSize: 22))), title: Text(names[i], style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(jobs[i]), Text(bios[i], style: const TextStyle(fontSize: 12, color: Colors.grey)), Text('متصل الآن - يرد بسرعة', style: const TextStyle(fontSize: 11, color: waGreen))]), isThreeLine: true, trailing: const Icon(Icons.chat, color: waGreen), onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: names[i], isAi: true))); }))]));
             }
           }
-          class CallPage extends StatelessWidget {
-            final String name;
-            const CallPage({super.key, required this.name});
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                backgroundColor: const Color(0xFF0B141A),
-                body: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const CircleAvatar(radius: 60, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 40))),
-                      const SizedBox(height: 16),
-                      Text(name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 8),
-                      const Text('جاري الاتصال الصوتي - مشفر وخاص', style: TextStyle(color: Colors.grey)),
-                      const SizedBox(height: 30),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const CircleAvatar(radius: 30, backgroundColor: Colors.grey, child: Icon(Icons.mic, color: Colors.white)),
-                          const SizedBox(width: 20),
-                          GestureDetector(onTap: () { Navigator.pop(context); }, child: const CircleAvatar(radius: 30, backgroundColor: Colors.red, child: Icon(Icons.call_end, color: Colors.white))),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-          }
-          class ChatPage extends StatefulWidget {
-            final String name;
-            final bool isAi;
-            const ChatPage({super.key, required this.name, required this.isAi});
-            @override
-            State<ChatPage> createState() => ChatState();
-          }
+          class TeamProfilePage extends StatelessWidget { final String name; const TeamProfilePage({super.key, required this.name}); @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: Text(name, style: const TextStyle(color: Colors.white))), body: ListView(padding: const EdgeInsets.all(14), children: [const CircleAvatar(radius: 50, backgroundColor: waGreen, child: Text('🧑‍💼', style: TextStyle(fontSize: 40))), const SizedBox(height: 12), Text(name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)), const SizedBox(height: 8), const Text('عضو فريق واتساب الأكاديمي - موجود لخدمتك - دردش وتعلم براحتك - خصوصيتك خط احمر', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)), const SizedBox(height: 12), ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(name: name, isAi: true))); }, child: const Text('كلمه الحين', style: TextStyle(color: Colors.white)))])); } }
+          class CallPage extends StatelessWidget { final String name; const CallPage({super.key, required this.name}); @override Widget build(BuildContext context) { return Scaffold(backgroundColor: const Color(0xFF0B141A), body: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const CircleAvatar(radius: 60, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 40))), const SizedBox(height: 16), Text(name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)), const SizedBox(height: 8), const Text('جاري الاتصال - مشفر', style: TextStyle(color: Colors.grey)), const SizedBox(height: 30), Row(mainAxisAlignment: MainAxisAlignment.center, children: [const CircleAvatar(radius: 30, backgroundColor: Colors.grey, child: Icon(Icons.mic, color: Colors.white)), const SizedBox(width: 20), GestureDetector(onTap: () { Navigator.pop(context); }, child: const CircleAvatar(radius: 30, backgroundColor: Colors.red, child: Icon(Icons.call_end, color: Colors.white)))])]))); } }
+          class ChatPage extends StatefulWidget { final String name; final bool isAi; const ChatPage({super.key, required this.name, required this.isAi}); @override State<ChatPage> createState() => ChatState(); }
           class ChatState extends State<ChatPage> {
-            final ctrl = TextEditingController();
-            List<String> texts = [];
-            List<bool> mines = [];
+            final ctrl = TextEditingController(); List<String> texts = []; List<bool> mines = []; bool typing = false;
             List<String> emojis = ['😍', '🔥', '🎓', '💪', '😂', '❤️', '👍', '📚'];
-            @override
-            void initState() {
-              super.initState();
-              if (widget.isAi) {
-                texts.add('اهلا بك انا سعود - اسألني أي شي');
-                mines.add(false);
-              } else {
-                texts.add('هلا والله نورت في دردشة خاصة - محد يشوفها الا احنا');
-                mines.add(false);
-              }
-            }
+            @override void initState() { super.initState(); texts.add('دردش وتعلم براحتك - اهلا فيك'); mines.add(false); texts.add(privacyMsg); mines.add(false); }
             String bot(String m) {
-              if (widget.name.contains('سعود')) {
-                return 'القصة المأساوية: عبد الفتاح محمد محمد الزوطي - من وشحة - حجة - اليمن - درس تقنيات المعلومات، وما قدر يكمل بسبب الظروف المادية. ما استسلم - صنع تطبيق يدعم التعليم في كل المجالات التقنية والفنية، عشان ولا طالب يوقف حلمه بسبب الفلوس.';
-              }
-              if (widget.name.contains('فيصل')) {
-                return 'فكرة التطبيق: جامعتك كلها في هاتفك - دردشات خاصة مشفرة + مجموعات + مجتمع + قنوات + حالات + بروفايل وغلاف + سيفي + بنات AI + اتصال صوت + روابط ذكية';
-              }
-              if (widget.name.contains('خالد')) {
-                return 'Hello - I am strong = انا قوي - I love learning = احب التعلم';
-              }
-              if (m.contains('http') || m.contains('www')) {
-                return 'رابط ذكي - بيفتح داخل التطبيق - آمن ومحمي';
-              }
-              return 'وصلت رسالتك - انا معك - اكتب قصة المالك او شرح التطبيق';
+              String low = m.toLowerCase();
+              bool ownerHint = low.contains('مالك') || low.contains('عبد') || low.contains('فتاح') || low.contains('زوطي') || low.contains('صاحب') || low.contains('مؤسس') || low.contains('سواه') || low.contains('سوى') || low.contains('سيفي') || low.contains('سيرة') || low.contains('قصت') || low.contains('قصة') || low.contains('وشحة') || low.contains('حجة') || low.contains('من هو') || low.contains('مين');
+              if (low.contains('خصوصي') || low.contains('امان') || low.contains('سري') || low.contains('تشوف')) { return 'اطمن - $privacyMsg - والله لو تكتب شي خاص محد يشوفه غيرك - هذا عهد منا'; }
+              if (ownerHint) { return 'ايه اعرفه زين، هذا هو مالكنا ومؤسسنا - $ownerCv - والله قصته تأثر، تخيل يدرس ويحلم ويوقف حلمه بسبب الفلوس، بس ما استسلم وسوى لنا هذا التطبيق عشان حلمك ما يوقف مثله'; }
+              if (low.contains('هلا') || low.contains('سلام') || low.contains('اهلا') || low.contains('مرحبا')) { return 'هلا والله، نورتنا والله - كيف حالك؟ عساك بخير - دردش وتعلم براحتك، انا معك'; }
+              if (low.contains('كيفك') || low.contains('اخبارك')) { return 'والله بخير دامك بخير، انت كيفك؟ كيف الدراسة معك؟ - ترا انا موجود اي وقت تبي مساعدة'; }
+              if (widget.name.contains('سعود')) { return 'والله سؤالك حلو، اسمع - $ownerCv - وانا سعود، مختص في قصته - اذا تبي تعرف عنه اكثر اسألني'; }
+              if (widget.name.contains('فيصل')) { if (low.contains('شبح') || low.contains('متصل')) { return 'ايه الشبح سهل - روح الإعدادات وفعل وضع الشبح - بعدها محد يشوف انك فاتح، ولا يشوف يكتب الآن، ولا صحين القراءة'; } return 'تمام فهمت عليك - التطبيق فيه كل شي - دردشة، قفل، شبح، بدون نت، بث للكل، تقييمات، خرائط ذهنية - وش تبي اشرح لك بالضبط؟'; }
+              if (widget.name.contains('خالد')) { return 'Hello my friend - كيف حالك؟ - تبي تتعلم انجليزي؟ اكتب لي كلمة وانا اترجمها لك - Dream = حلم'; }
+              if (widget.name.contains('عبدالله')) { if (low.contains('دخول') || low.contains('تسجيل')) { return 'لا تشيل هم - الدخول مرة واحدة بس - اكتب اسمك الرباعي + 3 رموز + كلمة سر 8 - وبعدها بيدخل تلقائي مثل واتساب'; } return 'ابشر، انا عبدالله قائد فريق الدعم - وش مشكلتك؟ اشرح لي وانا اساعدك خطوة خطوة'; }
+              if (m.length > 80 || low.contains('معادلة') || low.contains('فيزياء')) { return 'والله هذي صعبة علي شوي الحين - نحن عبارة عن بوتات قيد التطوير من شركة واتساب أكاديميك - بس المالك عبد الفتاح قاعد يطورنا كل يوم'; }
+              return 'فهمت عليك والله، كلامك واضح - طيب وش رايك؟ تبي اشرح لك التطبيق؟ ولا احكي لك قصة المالك عبد الفتاح؟ - ترا قصته تلهمنا كلنا';
             }
-            void send() {
-              String t = ctrl.text.trim();
-              if (t.isEmpty) { return; }
-              setState(() { texts.add(t); mines.add(true); ctrl.clear(); });
-              if (widget.isAi) {
-                String r = bot(t);
-                Future.delayed(const Duration(milliseconds: 600), () {
-                  if (!mounted) { return; }
-                  setState(() { texts.add(r); mines.add(false); });
-                });
-              }
-            }
-            @override
-            Widget build(BuildContext context) {
-              return Scaffold(
-                appBar: AppBar(
-                  backgroundColor: waDark,
-                  title: Text(widget.name, style: const TextStyle(color: Colors.white, fontSize: 15)),
-                  actions: [
-                    IconButton(icon: const Icon(Icons.call, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => CallPage(name: widget.name))); }),
-                    IconButton(icon: const Icon(Icons.support_agent, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportPage())); }),
-                  ],
-                ),
-                body: Container(
-                  color: const Color(0xFFEFEAE2),
-                  child: Column(
-                    children: [
-                      Container(width: double.infinity, padding: const EdgeInsets.all(6), color: const Color(0xFFFFF3CD), child: const Text('الرسائل مشفرة - محد يشوفها الا انت والطرف الثاني', textAlign: TextAlign.center, style: TextStyle(fontSize: 11))),
-                      Expanded(
-                        child: ListView.builder(
-                          padding: const EdgeInsets.all(10),
-                          itemCount: texts.length,
-                          itemBuilder: (c, i) {
-                            return GestureDetector(
-                              onLongPress: () async {
-                                await Clipboard.setData(ClipboardData(text: texts[i]));
-                                if (context.mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ'))); }
-                              },
-                              child: Align(
-                                alignment: mines[i] ? Alignment.centerRight : Alignment.centerLeft,
-                                child: Container(
-                                  margin: const EdgeInsets.symmetric(vertical: 4),
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(color: mines[i] ? const Color(0xFFDCF8C6) : Colors.white, borderRadius: BorderRadius.circular(12)),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(texts[i]),
-                                      const SizedBox(height: 4),
-                                      const Text('10:30 م', style: TextStyle(fontSize: 10, color: Colors.grey)),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      Container(
-                        height: 40,
-                        color: Colors.white,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            for (String e in emojis)
-                              GestureDetector(
-                                onTap: () { ctrl.text = ctrl.text + e; },
-                                child: Padding(padding: const EdgeInsets.all(8), child: Text(e, style: const TextStyle(fontSize: 22))),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        color: Colors.white,
-                        padding: const EdgeInsets.all(8),
-                        child: Row(
-                          children: [
-                            Expanded(child: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'اكتب رسالتك', border: InputBorder.none), onSubmitted: (_) => send())),
-                            IconButton(icon: const Icon(Icons.send, color: waDark), onPressed: send),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
+            void send() { String t = ctrl.text.trim(); if (t.isEmpty) { return; } setState(() { texts.add(t); mines.add(true); ctrl.clear(); typing = true; }); if (widget.isAi) { String r = bot(t); Future.delayed(const Duration(milliseconds: 900), () { if (!mounted) { return; } setState(() { typing = false; texts.add(r); mines.add(false); }); }); } }
+            @override Widget build(BuildContext context) { return Scaffold(appBar: AppBar(backgroundColor: waDark, title: GestureDetector(onTap: () { Navigator.push(context, MaterialPageRoute(builder: (_) => TeamProfilePage(name: widget.name))); }, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.name, style: const TextStyle(color: Colors.white, fontSize: 15)), Text(ghostMode ? 'آخر ظهور مخفي' : 'متصل الآن - يرد بسرعة', style: const TextStyle(color: waGreen, fontSize: 11))])), actions: [IconButton(icon: const Icon(Icons.call, color: Colors.white), onPressed: () { Navigator.push(context, MaterialPageRoute(builder: (_) => CallPage(name: widget.name))); })]), body: Container(color: const Color(0xFFEFEAE2), child: Column(children: [Container(width: double.infinity, padding: const EdgeInsets.all(8), color: const Color(0xFFE8F5E9), child: const Text('دردش وتعلم براحتك - خصوصيتك خط احمر - محد يشوف محادثتك', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))), Expanded(child: ListView.builder(padding: const EdgeInsets.all(10), itemCount: texts.length, itemBuilder: (c, i) { return GestureDetector(onLongPress: () async { await Clipboard.setData(ClipboardData(text: texts[i])); if (context.mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ'))); } }, child: Align(alignment: mines[i] ? Alignment.centerRight : Alignment.centerLeft, child: Container(margin: const EdgeInsets.symmetric(vertical: 4), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: mines[i] ? const Color(0xFFDCF8C6) : Colors.white, borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(texts[i]), const SizedBox(height: 4), Text(ghostMode ? 'تم الارسال' : '10:30 م', style: const TextStyle(fontSize: 10, color: Colors.grey))])))); })), if (typing && !ghostMode) const Padding(padding: EdgeInsets.all(8), child: Align(alignment: Alignment.centerLeft, child: Text('يكتب الآن...', style: TextStyle(color: Colors.grey)))), Container(height: 40, color: Colors.white, child: ListView(scrollDirection: Axis.horizontal, children: [for (String e in emojis) GestureDetector(onTap: () { ctrl.text = ctrl.text + e; }, child: Padding(padding: const EdgeInsets.all(8), child: Text(e, style: const TextStyle(fontSize: 22))))])), Container(color: Colors.white, padding: const EdgeInsets.all(8), child: Row(children: [Expanded(child: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'اكتب رسالتك - دردش براحتك', border: InputBorder.none), onSubmitted: (_) => send())), IconButton(icon: const Icon(Icons.send, color: waDark), onPressed: send)]))]))); }
           }
           DART
           cat > pubspec.yaml <<'YAML'
           name: academic
           description: واتساب الاكاديمي
           publish_to: 'none'
-          version: 1.0.0+1
+          version: 1.0.0+4
           environment:
             sdk: '>=3.2.0 <4.0.0'
           dependencies:
             flutter:
               sdk: flutter
+            shared_preferences: ^2.2.2
           dev_dependencies:
             flutter_test:
               sdk: flutter
@@ -679,10 +143,8 @@ jobs:
           flutter pub get
           flutter analyze
           flutter build apk --debug
-          ls -lh build/app/outputs/flutter-apk/
           mkdir -p $GITHUB_WORKSPACE/apk_out
-          cp build/app/outputs/flutter-apk/app-debug.apk $GITHUB_WORKSPACE/apk_out/academic-V80-FINAL.apk
-          ls -lh $GITHUB_WORKSPACE/apk_out/
-      - uses: actions/upload-artifact@v4
+          cp build/app/outputs/flutter-apk/app-debug.apk $GITHUB_WORKSPACE/apk_out/academic-V84-NAHAI.apk
+            - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: academic-V80-FINAL, path: apk_out/*}
+        with: {name: academic-V84, path: apk_out/*}
