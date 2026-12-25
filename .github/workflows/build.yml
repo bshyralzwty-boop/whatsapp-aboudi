@@ -1,4 +1,4 @@
-name: Build V92 - Release يثبت على طول
+name: Build V93 - Debug يثبت + Release
 "on":
   workflow_dispatch:
 jobs:
@@ -14,7 +14,7 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.24.5', channel: 'stable', cache: true}
-      - name: V92
+      - name: V93
         run: |
           set +e
           cd /tmp
@@ -128,7 +128,7 @@ jobs:
           name: academic
           description: واتساب الاكاديمي
           publish_to: 'none'
-          version: 1.0.0+12
+          version: 1.0.0+13
           environment:
             sdk: '>=3.2.0 <4.0.0'
           dependencies:
@@ -143,14 +143,14 @@ jobs:
           YAML
           rm -f pubspec.lock
           flutter pub get
-          flutter build apk --release
-          ls -lh build/app/outputs/flutter-apk/app-release.apk
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/academic-V92.apk
-          echo "APK_OK $(ls -lh /tmp/academic-V92.apk)"
-      - name: انشاء Release وتحمل منه مباشرة
+          flutter build apk --debug
+          ls -lh build/app/outputs/flutter-apk/app-debug.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk /tmp/academic-V93.apk
+          ls -lh /tmp/academic-V93.apk
+      - name: انشاء Release
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete v92 --yes || true
-          gh release create v92 /tmp/academic-V92.apk --title "واتساب الأكاديمي V92 - يثبت" --notes "حمل APK وثبته على طول - نفس اسم الحزمة - تحديث فوق القديم"
+          gh release delete v93 --yes || true
+          gh release create v93 /tmp/academic-V93.apk --title "واتساب الأكاديمي V93 - يثبت" --notes "حمل APK وثبته على طول"
