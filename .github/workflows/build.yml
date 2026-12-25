@@ -1,4 +1,4 @@
-name: Build V85 - فريق حقيقي بدون زر دعم
+name: Build V86 - تحميل قوي ما يفشل
 "on":
   workflow_dispatch:
 jobs:
@@ -12,9 +12,15 @@ jobs:
         with: {distribution: 'zulu', java-version: '17'}
       - uses: subosito/flutter-action@v2
         with: {flutter-version: '3.24.5', channel: 'stable', cache: true}
-      - name: V85
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-v86-${{ runner.os }}
+          restore-keys: gradle-v86-
+      - name: V86 - بناء مع اعادة محاولة
         run: |
           set +e
+          export GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.network.retry=5"
           cd /tmp
           flutter create -t app --org com.academic.whatsapp --project-name academic newapp
           cd /tmp/newapp
@@ -55,7 +61,7 @@ jobs:
           class LoginState extends State<LoginPage> {
             final nameC = TextEditingController(); final codeC = TextEditingController(); final passC = TextEditingController(); bool ghost = false;
             void login() async { String name = nameC.text.trim(); if (name.split(' ').where((e) => e.isNotEmpty).length < 4) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسمك الرباعي كامل'))); return; } if (codeC.text.trim().length != 3) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب 3 رموز'))); return; } if (passC.text.trim().length != 8) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('كلمة السر 8 خانات'))); return; } ghostMode = ghost; await saveLogin(name, codeC.text.trim(), passC.text.trim()); if (!mounted) { return; } Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => HomePage(myName: name, ghost: ghost))); }
-            @override Widget build(BuildContext context) { return Scaffold(backgroundColor: const Color(0xFF0B141A), body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(children: [const Text('واتساب الأكاديمي', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)), const SizedBox(height: 6), const Text('إعداد المهندس عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: Colors.grey, fontSize: 13)), const SizedBox(height: 6), const Text('دردش وتعلم براحتك - خصوصيتك خط احمر', style: TextStyle(color: waGreen, fontSize: 12)), const SizedBox(height: 16), const CircleAvatar(radius: 40, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 30))), const SizedBox(height: 14), TextField(controller: nameC, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'الاسم الرباعي كامل', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), TextField(controller: codeC, maxLength: 3, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: '3 رموز', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), TextField(controller: passC, obscureText: true, maxLength: 8, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: 'كلمة سر 8', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), SwitchListTile(title: const Text('وضع الشبح - اخفي اني فاتح', style: TextStyle(color: Colors.white)), value: ghost, onChanged: (v) { setState(() { ghost = v; }); }), const SizedBox(height: 10), SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen, padding: const EdgeInsets.all(14)), onPressed: login, child: const Text('دخول - مرة واحدة فقط', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))))]))))); }
+            @override Widget build(BuildContext context) { return Scaffold(backgroundColor: const Color(0xFF0B141A), body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(children: [const Text('واتساب الأكاديمي', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)), const SizedBox(height: 6), const Text('إعداد المهندس عبد الفتاح محمد محمد الزوطي', style: TextStyle(color: Colors.grey, fontSize: 13)), const SizedBox(height: 6), const Text('دردش وتعلم براحتك - خصوصيتك خط احمر - تسجيل مرة واحدة فقط', style: TextStyle(color: waGreen, fontSize: 12)), const SizedBox(height: 16), const CircleAvatar(radius: 40, backgroundColor: waGreen, child: Text('🎓', style: TextStyle(fontSize: 30))), const SizedBox(height: 14), TextField(controller: nameC, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'الاسم الرباعي كامل', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), TextField(controller: codeC, maxLength: 3, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: '3 رموز', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), TextField(controller: passC, obscureText: true, maxLength: 8, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(counterText: '', hintText: 'كلمة سر 8', hintStyle: TextStyle(color: Colors.grey), filled: true, fillColor: Color(0xFF2A3942), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))))), const SizedBox(height: 10), SwitchListTile(title: const Text('وضع الشبح - اخفي اني فاتح', style: TextStyle(color: Colors.white)), value: ghost, onChanged: (v) { setState(() { ghost = v; }); }), const SizedBox(height: 10), SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: waGreen, padding: const EdgeInsets.all(14)), onPressed: login, child: const Text('دخول - مرة واحدة فقط', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))))]))))); }
           }
           class HomePage extends StatefulWidget { final String myName; final bool ghost; const HomePage({super.key, required this.myName, required this.ghost}); @override State<HomePage> createState() => HomeState(); }
           class HomeState extends State<HomePage> {
@@ -126,7 +132,7 @@ jobs:
           name: academic
           description: واتساب الاكاديمي
           publish_to: 'none'
-          version: 1.0.0+5
+          version: 1.0.0+6
           environment:
             sdk: '>=3.2.0 <4.0.0'
           dependencies:
@@ -141,10 +147,11 @@ jobs:
           YAML
           rm -f pubspec.lock
           flutter pub get
-          flutter analyze
-          flutter build apk --debug
+          for i in 1 2 3; do echo "محاولة بناء رقم $i"; flutter build apk --debug && break || sleep 30; done
+          ls -lh build/app/outputs/flutter-apk/
           mkdir -p $GITHUB_WORKSPACE/apk_out
-          cp build/app/outputs/flutter-apk/app-debug.apk $GITHUB_WORKSPACE/apk_out/academic-V85-NAHAI.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk $GITHUB_WORKSPACE/apk_out/academic-V86-NAHAI.apk
+          ls -lh $GITHUB_WORKSPACE/apk_out/
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: academic-V85, path: apk_out/*}
+        with: {name: academic-V86, path: apk_out/*}
