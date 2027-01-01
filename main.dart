@@ -1,64 +1,524 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-void main(){runApp(const App());}
-bool isEn=false;
-bool ghost=false;
-String tr(String ar,String en)=>isEn?en:ar;
-const dark=Color(0xFF075E54);
-const green=Color(0xFF25D366);
-class App extends StatefulWidget{const App({super.key});@override State<App> createState()=>_App();}
-class _App extends State<App>{
-  @override Widget build(BuildContext c)=>MaterialApp(debugShowCheckedModeBanner:false,
-  builder:(c,ch)=>Directionality(textDirection:isEn?TextDirection.ltr:TextDirection.rtl,child:ch!),
-  theme:ThemeData(primaryColor:dark,useMaterial3:true),home:const Login());
-}
-class Login extends StatefulWidget{const Login({super.key});@override State<Login> createState()=>_Login();}
-class _Login extends State<Login>{
-  var n=TextEditingController(),code=TextEditingController(),pass=TextEditingController();
-  void go()async{
-    if(n.text.trim().split(' ').where((e)=>e.isNotEmpty).length<4||code.text.length!=3||pass.text.length!=8){
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('اكتب اسمك الرباعي + 3 رموز + كلمة سر 8','Full name + 3 codes + 8 password'))));return;}
-    var p=await SharedPreferences.getInstance();await p.setString('name',n.text);
-    if(!mounted)return;Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>Home(name:n.text)));
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const supabaseUrl = 'https://qdtacudfqihrntesbmux.supabase.co';
+const supabaseAnonKey = 'PUT_ANON_KEY_HERE';
+bool get serverReady => !supabaseAnonKey.contains('PUT_');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (serverReady) {
+    await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
   }
-  @override Widget build(BuildContext c)=>Scaffold(backgroundColor:const Color(0xFF0B141A),body:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Column(children:[
-    const Text('🎓',style:TextStyle(fontSize:60)),const SizedBox(height:10),
-    Text(tr('واتساب الأكاديمي','Academic WhatsApp'),style:const TextStyle(color:Colors.white,fontSize:26,fontWeight:FontWeight.bold)),
-    Text(tr('إعداد المهندس عبد الفتاح محمد محمد الزوطي','By Eng. Abdulfattah Al-Zwaty'),style:const TextStyle(color:Colors.grey)),
-    Text(tr('دردش وتعلم براحتك - خصوصيتك خط احمر','Chat & learn - Your privacy is protected'),style:const TextStyle(color:green)),
-    const SizedBox(height:16),
-    for(var f in [n,code,pass])...[TextField(controller:f,obscureText:f==pass,maxLength:f==code?3:f==pass?8:null,style:const TextStyle(color:Colors.white),decoration:InputDecoration(counterText:'',hintText:f==n?tr('الاسم الرباعي كامل','Full name'):f==code?tr('3 رموز','3 codes'):tr('كلمة سر 8','8 password'),hintStyle:const TextStyle(color:Colors.grey),filled:true,fillColor:const Color(0xFF2A3942),border:const OutlineInputBorder(borderRadius:BorderRadius.all(Radius.circular(12))))),const SizedBox(height:10)],
-    SizedBox(width:double.infinity,child:ElevatedButton(style:ElevatedButton.styleFrom(backgroundColor:green,padding:const EdgeInsets.all(14)),onPressed:go,child:Text(tr('دخول - مرة واحدة فقط','Login - One time'),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)))),
-  ])))));
+  runApp(const AboudiApp());
 }
-class Home extends StatefulWidget{final String name;const Home({super.key,required this.name});@override State<Home> createState()=>_Home();}
-class _Home extends State<Home>{
-  int tab=0;
-  List<String> chats=['محمد احمد علي حسن','سارة محمد احمد علي','أحمد محمد سعيد علي'];
-  List<String> channels=['قناة الشعر','قناة المبرمجين','قناة الدروس','قناة التلخيص'];
-  List<String> followed=[];
-  @override Widget build(BuildContext c)=>Scaffold(
-    appBar:AppBar(backgroundColor:dark,title:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(widget.name,style:const TextStyle(color:Colors.white,fontSize:15)),Text(ghost?tr('آخر ظهور مخفي','Last seen hidden'):tr('متصل الآن - مشفر','Online - Encrypted'),style:const TextStyle(color:green,fontSize:11))])),
-    actions:[IconButton(icon:Icon(ghost?Icons.visibility_off:Icons.visibility,color:Colors.white),onPressed:()=>setState(()=>ghost=!ghost)),
-    IconButton(icon:const Icon(Icons.language,color:Colors.white),onPressed:()=>setState(()=>isEn=!isEn))]),
-    body:tab==0?ListView.builder(itemCount:chats.length,itemBuilder:(c,i)=>ListTile(leading:CircleAvatar(backgroundColor:green,child:Text(chats[i][0],style:const TextStyle(color:Colors.white))),title:Text(chats[i]),subtitle:Text(tr('دردشة خاصة - مشفرة - خصوصية تامة','Private chat - Encrypted')),trailing:const Icon(Icons.lock,color:green),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>Chat(name:chats[i])))))
-    :tab==1?ListView.builder(itemCount:channels.length,itemBuilder:(c,i){bool f=followed.contains(channels[i]);return Card(margin:const EdgeInsets.all(8),child:ListTile(leading:const CircleAvatar(backgroundColor:dark,child:Icon(Icons.campaign,color:Colors.white)),title:Text(channels[i]),subtitle:Text(tr('قناة تعليمية - تظهر للجميع بعد موافقة المالك','Educational channel - Visible after owner approval')),trailing:ElevatedButton(style:ElevatedButton.styleFrom(backgroundColor:f?Colors.grey:green),onPressed:()=>setState(()=>f?followed.remove(channels[i]):followed.add(channels[i])),child:Text(f?tr('إلغاء','Unfollow'):tr('متابعة','Follow'),style:const TextStyle(color:Colors.white))),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>Chat(name:channels[i])))));})
-    :ListView(children:[ListTile(leading:const CircleAvatar(backgroundColor:green,child:Icon(Icons.call,color:Colors.white)),title:Text(tr('اتصال صوتي HD','HD Voice Call')),subtitle:Text(tr('جودة عالية - الجيل الخامس','High quality - 5G')),trailing:const Icon(Icons.call,color:green),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>CallPage(name:widget.name)))))]),
-    bottomNavigationBar:BottomNavigationBar(currentIndex:tab,selectedItemColor:dark,onTap:(v)=>setState(()=>tab=v),items:[
-      BottomNavigationBarItem(icon:const Icon(Icons.chat),label:tr('دردشة','Chats')),
-      BottomNavigationBarItem(icon:const Icon(Icons.campaign),label:tr('قنوات','Channels')),
-      BottomNavigationBarItem(icon:const Icon(Icons.call),label:tr('اتصال','Calls')),
-    ]),
-    floatingActionButton:FloatingActionButton(backgroundColor:green,child:const Icon(Icons.add,color:Colors.white),onPressed:()async{var t=TextEditingController();var r=await showDialog<String>(context:context,builder:(_)=>AlertDialog(title:Text(tr('انشاء جديد','Create')),content:TextField(controller:t),actions:[TextButton(onPressed:()=>Navigator.pop(context,t.text),child:Text(tr('انشاء','Create')))]));if(r!=null&&r.isNotEmpty)setState(()=>tab==1?channels.add(r):chats.add(r));}),
-  );
+
+class AboudiApp extends StatelessWidget {
+  const AboudiApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'واتساب عبودي',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFECE5DD),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF075E54),
+          foregroundColor: Colors.white,
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFF25D366),
+          foregroundColor: Colors.white,
+        ),
+      ),
+      home: const SplashPage(),
+    );
+  }
 }
-class Chat extends StatefulWidget{final String name;const Chat({super.key,required this.name});@override State<Chat> createState()=>_Chat();}
-class _Chat extends State<Chat>{
-  var ctrl=TextEditingController();List<String> msgs=[tr('دردش وتعلم براحتك - اهلا فيك','Chat & learn - Welcome')];List<bool> mine=[false];
-  void send(){var t=ctrl.text.trim();if(t.isEmpty)return;setState((){msgs.add(t);mine.add(true);ctrl.clear();});}
-  @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(backgroundColor:dark,title:Text(widget.name,style:const TextStyle(color:Colors.white)),actions:[IconButton(icon:const Icon(Icons.call,color:Colors.white),onPressed:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>CallPage(name:widget.name))))]),
-  body:Column(children:[Container(width:double.infinity,padding:const EdgeInsets.all(8),color:const Color(0xFFE8F5E9),child:Text(tr('خصوصيتك خط احمر - محادثتك مشفرة','Your privacy is protected - Encrypted'),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:12))),
-  Expanded(child:ListView.builder(padding:const EdgeInsets.all(10),itemCount:msgs.length,itemBuilder:(c,i)=>Align(alignment:mine[i]?Alignment.centerRight:Alignment.centerLeft,child:Container(margin:const EdgeInsets.symmetric(vertical:4),padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:mine[i]?const Color(0xFFDCF8C6):Colors.white,borderRadius:BorderRadius.circular(12)),child:Text(msgs[i]))))),
-  Container(color:Colors.white,padding:const EdgeInsets.all(8),child:Row(children:[Expanded(child:TextField(controller:ctrl,decoration:InputDecoration(hintText:tr('اكتب رسالتك','Type message'),border:InputBorder.none))),IconButton(icon:const Icon(Icons.send,color:dark),onPressed:send)]))]));
+
+class SplashPage extends StatefulWidget {
+  const SplashPage({super.key});
+  @override
+  State<SplashPage> createState() => _SplashPageState();
 }
-class CallPage extends StatelessWidget{final String name;const CallPage({super.key,required this.name});@override Widget build(BuildContext c)=>Scaffold(backgroundColor:const Color(0xFF0B141A),body:Center(child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[const CircleAvatar(radius:60,backgroundColor:green,child:Text('🎓',style:TextStyle(fontSize:40))),const SizedBox(height:16),Text(name,style:const TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.bold)),Text(tr('جاري الاتصال - HD - مشفر','Calling - HD - Encrypted'),style:const TextStyle(color:Colors.grey)),const SizedBox(height:30),Row(mainAxisAlignment:MainAxisAlignment.center,children:[const CircleAvatar(radius:30,backgroundColor:Colors.grey,child:Icon(Icons.mic,color:Colors.white)),const SizedBox(width:20),GestureDetector(onTap:()=>Navigator.pop(c),child:const CircleAvatar(radius:30,backgroundColor:Colors.red,child:Icon(Icons.call_end,color:Colors.white)))])])));}
+
+class _SplashPageState extends State<SplashPage> {
+  @override
+  void initState() {
+    super.initState();
+    _go();
+  }
+
+  Future<void> _go() async {
+    await Future.delayed(const Duration(seconds: 5));
+    final prefs = await SharedPreferences.getInstance();
+    final name = prefs.getString('user_name') ?? '';
+    final time = prefs.getInt('login_time') ?? 0;
+    final days = DateTime.now()
+        .difference(DateTime.fromMillisecondsSinceEpoch(time))
+        .inDays;
+    if (!mounted) return;
+    if (name.isNotEmpty && days < 90) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => HomePage(user: name)),
+      );
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginPage()),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Color(0xFF075E54),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 52,
+              backgroundColor: Color(0xFF25D366),
+              child: Icon(Icons.chat, size: 56, color: Colors.white),
+            ),
+            SizedBox(height: 20),
+            Text(
+              'واتساب عبودي',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 34,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 10),
+            Text(
+              'م/ عبد الفتاح محمد الزوطي',
+              style: TextStyle(color: Colors.white70, fontSize: 20),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final fullName = TextEditingController();
+  final username = TextEditingController();
+  final email = TextEditingController();
+  final pass = TextEditingController();
+  String error = '';
+
+  String? validate() {
+    if (fullName.text.trim().split(RegExp(r'\s+')).length < 4) {
+      return 'اكتب اسمك الرباعي كامل';
+    }
+    if (username.text.trim().length < 3) {
+      return 'اكتب اسم مستخدم فريد مثل aboudi';
+    }
+    final p = pass.text;
+    if (p.length < 8 ||
+        !RegExp(r'[0-9]').hasMatch(p) ||
+        !RegExp(r'[^A-Za-z0-9]').hasMatch(p)) {
+      return 'كلمة السر 8 خانات على الأقل، فيها أرقام ورمز';
+    }
+    return null;
+  }
+
+  Future<void> login(bool signUp) async {
+    final problem = validate();
+    if (problem != null) {
+      setState(() => error = problem);
+      return;
+    }
+    if (serverReady) {
+      try {
+        final auth = Supabase.instance.client.auth;
+        if (signUp) {
+          await auth.signUp(
+            email: email.text.trim(),
+            password: pass.text,
+            data: {
+              'username': username.text.trim(),
+              'display_name': fullName.text.trim(),
+            },
+          );
+        } else {
+          await auth.signInWithPassword(
+            email: email.text.trim(),
+            password: pass.text,
+          );
+        }
+      } catch (e) {
+        setState(() => error = 'خطأ في الدخول، تأكد من بياناتك');
+        return;
+      }
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_name', fullName.text.trim());
+    await prefs.setInt(
+      'login_time',
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => HomePage(user: fullName.text.trim()),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            const SizedBox(height: 60),
+            const CircleAvatar(
+              radius: 44,
+              backgroundColor: Color(0xFF25D366),
+              child: Icon(Icons.chat, size: 48, color: Colors.white),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'واتساب عبودي',
+              style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+            ),
+            Text(serverReady ? 'متصل بالسيرفر' : 'وضع تجريبي'),
+            const SizedBox(height: 24),
+            TextField(
+              controller: fullName,
+              decoration: const InputDecoration(labelText: 'الاسم الرباعي'),
+            ),
+            TextField(
+              controller: username,
+              decoration: const InputDecoration(
+                labelText: 'اسم مستخدم فريد',
+                prefixText: '@',
+              ),
+            ),
+            TextField(
+              controller: email,
+              decoration: const InputDecoration(
+                labelText: 'البريد لاسترجاع كلمة السر',
+              ),
+            ),
+            TextField(
+              controller: pass,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'كلمة السر: أرقام ورموز',
+              ),
+            ),
+            if (error.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  error,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => login(false),
+              child: const Text('دخول'),
+            ),
+            TextButton(
+              onPressed: () => login(true),
+              child: const Text('حساب جديد'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class HomePage extends StatefulWidget {
+  final String user;
+  const HomePage({super.key, required this.user});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      const ChatsPage(),
+      const StatusPage(),
+      const ChannelsPage(),
+      const SettingsPage(),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: Text('واتساب عبودي - ${widget.user}')),
+      body: pages[tab],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.chat), label: 'الدردشات'),
+          NavigationDestination(
+            icon: Icon(Icons.circle_outlined),
+            label: 'الحالات',
+          ),
+          NavigationDestination(icon: Icon(Icons.campaign), label: 'القنوات'),
+          NavigationDestination(icon: Icon(Icons.settings), label: 'الإعدادات'),
+        ],
+      ),
+    );
+  }
+}
+
+class ChatsPage extends StatelessWidget {
+  const ChatsPage({super.key});
+  static const chats = [
+    ['نور', 'مساعد دعم', 'هلا بك في واتساب عبودي'],
+    ['سارة', 'مساعد دعم', 'أقدر أساعدك وأعلمك'],
+    ['أحمد', 'متصل', 'اضغط لبدء المحادثة'],
+    ['مجموعة الأصدقاء', 'مجموعة', 'أهلاً بالجميع'],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: chats.length,
+      itemBuilder: (_, i) => ListTile(
+        leading: CircleAvatar(child: Text(chats[i][0][0])),
+        title: Text(chats[i][0]),
+        subtitle: Text('${chats[i][1]} - ${chats[i][2]}'),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ChatPage(friend: chats[i][0])),
+        ),
+      ),
+    );
+  }
+}
+
+class StatusPage extends StatelessWidget {
+  const StatusPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      children: const [
+        ListTile(
+          leading: CircleAvatar(child: Icon(Icons.add)),
+          title: Text('حالتي'),
+          subtitle: Text('اضغط لإضافة صورة أو نص'),
+        ),
+        ListTile(
+          leading: CircleAvatar(child: Text('أ')),
+          title: Text('أحمد'),
+          subtitle: Text('قبل 10 دقائق'),
+        ),
+      ],
+    );
+  }
+}
+
+class ChannelsPage extends StatelessWidget {
+  const ChannelsPage({super.key});
+  static const channels = [
+    ['قناة الأخبار', 'يشوفها الكل'],
+    ['قناة التقييمات', 'يشوفها الكل'],
+    ['اتحاد المبرمجين', 'قناة المبرمجين'],
+    ['منصة تنافس الشعراء', 'الدخول بموافقة الدعم وتعبئة رصيد'],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: channels.length,
+      itemBuilder: (_, i) => ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.campaign)),
+        title: Text(channels[i][0]),
+        subtitle: Text(channels[i][1]),
+        trailing: i == 3 ? const Icon(Icons.lock) : null,
+      ),
+    );
+  }
+}
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key});
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool ghost = false;
+  bool hideOnline = false;
+  bool weakNet = false;
+  bool appLock = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      children: [
+        const ListTile(
+          leading: Icon(Icons.language),
+          title: Text('اللغة'),
+          subtitle: Text('العربية'),
+        ),
+        SwitchListTile(
+          title: const Text('قفل التطبيق'),
+          value: appLock,
+          onChanged: (v) => setState(() => appLock = v),
+        ),
+        SwitchListTile(
+          title: const Text('وضع الشبح'),
+          value: ghost,
+          onChanged: (v) => setState(() => ghost = v),
+        ),
+        SwitchListTile(
+          title: const Text('إخفاء متصل الآن'),
+          value: hideOnline,
+          onChanged: (v) => setState(() => hideOnline = v),
+        ),
+        SwitchListTile(
+          title: const Text('وضع النت الضعيف'),
+          subtitle: const Text('الصور ما تنزل إلا بضغطة تنزيل'),
+          value: weakNet,
+          onChanged: (v) => setState(() => weakNet = v),
+        ),
+      ],
+    );
+  }
+}
+
+class ChatPage extends StatefulWidget {
+  final String friend;
+  const ChatPage({super.key, required this.friend});
+  @override
+  State<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends State<ChatPage> {
+  final input = TextEditingController();
+  final messages = <Map<String, dynamic>>[
+    {'me': false, 'text': 'هلا وغلا، نورت واتساب عبودي'},
+  ];
+
+  void send() {
+    final text = input.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      messages.add({'me': true, 'text': text});
+      input.clear();
+    });
+    if (widget.friend == 'نور' || widget.friend == 'سارة') {
+      Future.delayed(const Duration(seconds: 1), () {
+        if (!mounted) return;
+        setState(() {
+          messages.add({
+            'me': false,
+            'text':
+                'حياك الله، أقدر أشرح لك CV المالك وقوانين تنافس الشعراء، أو أساعدك في التطبيق',
+          });
+        });
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.friend),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.call),
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: const Icon(Icons.block),
+            onPressed: () {},
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: messages.length,
+              itemBuilder: (_, i) {
+                final me = messages[i]['me'] as bool;
+                return Align(
+                  alignment:
+                      me ? Alignment.centerRight : Alignment.centerLeft,
+                  child: GestureDetector(
+                    onLongPress: () => Clipboard.setData(
+                      ClipboardData(text: messages[i]['text'] as String),
+                    ),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: me
+                            ? const Color(0xFFDCF8C6)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        me
+                            ? '${messages[i]['text']}  ✓✓'
+                            : messages[i]['text'] as String,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.attach_file),
+                  onPressed: () {},
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: input,
+                    decoration: const InputDecoration(
+                      hintText: 'اكتب رسالة',
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: (_) => send(),
+                  ),
+                ),
+                IconButton(
+                  onPressed: send,
+                  icon: const Icon(
+                    Icons.send,
+                    color: Color(0xFF075E54),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
