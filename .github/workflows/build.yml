@@ -24,8 +24,8 @@ jobs:
 
       - name: Fix file arrangement
         run: |
-          MAIN=$(find . -name main.dart -not -path './build/*' | head -1)
-          PUB=$(find . -name pubspec.yaml -not -path './build/*' | head -1)
+          if [ -f ./main.dart ]; then MAIN=./main.dart; else MAIN=$(find . -name main.dart -not -path './build/*' | head -1); fi
+          if [ -f ./pubspec.yaml ]; then PUB=./pubspec.yaml; else PUB=$(find . -name pubspec.yaml -not -path './build/*' | head -1); fi
           echo "Found main: $MAIN"
           echo "Found pubspec: $PUB"
           cp "$MAIN" /tmp/main.dart
@@ -37,9 +37,9 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter build apk --release
+      - run: flutter build apk --release --split-per-abi
 
       - uses: actions/upload-artifact@v4
         with:
           name: whatsapp-aboudi-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
