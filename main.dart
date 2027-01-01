@@ -6,8 +6,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 const supabaseUrl = 'https://qdtacudfqihrntesbmux.supabase.co';
 const supabaseAnonKey = 'sb_publishable_rlL7IsoAAMiolhztwEF2CA_7zvzNiYF';
 const ownerUsername = 'aboudi';
+const engineerName = 'م/ عبد الفتاح محمد الزوطي';
+const releaseDate = '1 يناير 2027';
+const appVersion = '1.1';
 const green = Color(0xFF075E54);
 const lightGreen = Color(0xFF25D366);
+
+String firstLetter(String text) {
+  final t = text.trim();
+  return t.isEmpty ? '؟' : t[0];
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -54,19 +62,21 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _go() async {
-    await Future.delayed(const Duration(seconds: 5));
+    await Future.delayed(const Duration(seconds: 3));
     final prefs = await SharedPreferences.getInstance();
     final name = prefs.getString('user_name') ?? '';
     final username = prefs.getString('username') ?? '';
     final time = prefs.getInt('login_time') ?? 0;
-    final days = DateTime.now()
-        .difference(DateTime.fromMillisecondsSinceEpoch(time))
-        .inDays;
+    final days = time == 0
+        ? 999
+        : DateTime.now()
+            .difference(DateTime.fromMillisecondsSinceEpoch(time))
+            .inDays;
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => name.isNotEmpty && days < 90
+        builder: (_) => name.isNotEmpty && username.isNotEmpty && days < 90
             ? HomePage(user: name, username: username)
             : const LoginPage(),
       ),
@@ -97,7 +107,7 @@ class _SplashPageState extends State<SplashPage> {
             ),
             SizedBox(height: 10),
             Text(
-              'م/ عبد الفتاح محمد الزوطي',
+              engineerName,
               style: TextStyle(color: Colors.white70, fontSize: 20),
             ),
           ],
@@ -116,69 +126,96 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final fullName = TextEditingController();
   final username = TextEditingController();
-  final email = TextEditingController();
   final pass = TextEditingController();
   String error = '';
   bool loading = false;
+  bool showPass = false;
 
-  Future<void> login(bool signUp) async {
-    if (fullName.text.trim().split(RegExp(r'\s+')).length < 4) {
-      setState(() => error = 'اكتب اسمك الرباعي كامل');
-      return;
-    }
-    if (username.text.trim().length < 3) {
-      setState(() => error = 'اكتب اسم مستخدم فريد');
-      return;
-    }
+  @override
+  void dispose() {
+    fullName.dispose();
+    username.dispose();
+    pass.dispose();
+    super.dispose();
+  }
+
+  Future<void> login() async {
+    final user = username.text.trim().toLowerCase().replaceAll('@', '');
+    final name = fullName.text.trim().isEmpty ? user : fullName.text.trim();
     final p = pass.text;
-    if (p.length < 8 ||
-        !RegExp(r'[0-9]').hasMatch(p) ||
-        !RegExp(r'[^A-Za-z0-9]').hasMatch(p)) {
-      setState(() => error = 'كلمة السر 8 خانات، فيها أرقام ورمز');
+
+    if (!RegExp(r'^[a-z0-9_]{3,}$').hasMatch(user)) {
+      setState(() => error =
+          'اسم المستخدم 3 حروف إنجليزية أو أكثر، بدون مسافات');
       return;
     }
+    if (p.length < 6) {
+      setState(() => error = 'كلمة السر 6 خانات أو أكثر');
+      return;
+    }
+
     setState(() {
       loading = true;
       error = '';
     });
+
+    // بريد داخلي، المستخدم ما يشوفه ولا يحتاج تأكيد
+    final internalEmail = '$user@aboudi.app';
+    final auth = Supabase.instance.client.auth;
+
     try {
-      final auth = Supabase.instance.client.auth;
-      if (signUp) {
-        await auth.signUp(
-          email: email.text.trim(),
-          password: p,
-          data: {
-            'username': username.text.trim().toLowerCase(),
-            'display_name': fullName.text.trim(),
-          },
-        );
-      } else {
-        await auth.signInWithPassword(
-          email: email.text.trim(),
-          password: p,
-        );
+      try {
+        // إذا الحساب موجود يدخل مباشرة
+        await auth.signInWithPassword(email: internalEmail, password: p);
+      } on AuthException {
+        // إذا مو موجود ينشئه ويدخل مباشرة
+        try {
+          final res = await auth.signUp(
+            email: internalEmail,
+            password: p,
+            data: {'username': user, 'display_name': name},
+          );
+          if (res.session == null) {
+            await auth.signInWithPassword(email: internalEmail, password: p);
+          }
+        } on AuthException {
+          throw Exception('wrong_password');
+        }
       }
+
+      // حفظ البروفايل، وإذا فشل ما يمنع الدخول
+      try {
+        final id = auth.currentUser?.id;
+        if (id != null) {
+          await Supabase.instance.client.from('profiles').upsert({
+            'id': id,
+            'username': user,
+            'display_name': name,
+          });
+        }
+      } catch (_) {}
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_name', name);
+      await prefs.setString('username', user);
+      await prefs.setInt('login_time', DateTime.now().millisecondsSinceEpoch);
+
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => HomePage(user: name, username: user),
+        ),
+      );
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         loading = false;
-        error = 'خطأ في الدخول: تأكد من البريد وكلمة السر، أو أنشئ حساب جديد';
+        error = e.toString().contains('wrong_password')
+            ? 'كلمة السر غلط، أو اسم المستخدم مستخدم من قبل'
+            : 'ما قدرنا ندخلك، تأكد من النت وحاول مرة ثانية';
       });
-      return;
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user_name', fullName.text.trim());
-    await prefs.setString('username', username.text.trim().toLowerCase());
-    await prefs.setInt('login_time', DateTime.now().millisecondsSinceEpoch);
-    if (!mounted) return;
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => HomePage(
-          user: fullName.text.trim(),
-          username: username.text.trim().toLowerCase(),
-        ),
-      ),
-    );
   }
 
   @override
@@ -199,28 +236,32 @@ class _LoginPageState extends State<LoginPage> {
               'واتساب عبودي',
               style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
             ),
-            const Text('متصل بالسيرفر'),
+            const Text('اكتب اسم المستخدم وكلمة السر واضغط دخول'),
             const SizedBox(height: 20),
             TextField(
               controller: fullName,
-              decoration: const InputDecoration(labelText: 'الاسم الرباعي'),
-            ),
-            TextField(
-              controller: username,
               decoration: const InputDecoration(
-                labelText: 'اسم مستخدم فريد',
-                prefixText: '@',
+                labelText: 'اسمك الكامل (أول مرة بس)',
               ),
             ),
             TextField(
-              controller: email,
-              decoration: const InputDecoration(labelText: 'البريد'),
+              controller: username,
+              keyboardType: TextInputType.text,
+              decoration: const InputDecoration(
+                labelText: 'اسم المستخدم بالإنجليزي',
+                prefixText: '@',
+                hintText: 'aboudi',
+              ),
             ),
             TextField(
               controller: pass,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'كلمة السر: أرقام ورموز',
+              obscureText: !showPass,
+              decoration: InputDecoration(
+                labelText: 'كلمة السر',
+                suffixIcon: IconButton(
+                  icon: Icon(showPass ? Icons.visibility_off : Icons.visibility),
+                  onPressed: () => setState(() => showPass = !showPass),
+                ),
               ),
             ),
             if (error.isNotEmpty)
@@ -230,13 +271,19 @@ class _LoginPageState extends State<LoginPage> {
               ),
             const SizedBox(height: 20),
             if (loading) const CircularProgressIndicator(color: green),
-            FilledButton(
-              onPressed: loading ? null : () => login(false),
-              child: const Text('دخول'),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: green),
+                onPressed: loading ? null : login,
+                child: const Text('دخول', style: TextStyle(fontSize: 18)),
+              ),
             ),
-            TextButton(
-              onPressed: loading ? null : () => login(true),
-              child: const Text('حساب جديد'),
+            const SizedBox(height: 12),
+            const Text(
+              'إذا أول مرة تدخل، بينشئ حسابك تلقائيا',
+              style: TextStyle(color: Colors.grey),
             ),
           ],
         ),
@@ -344,7 +391,7 @@ class ChatsPage extends StatelessWidget {
           itemBuilder: (_, i) {
             if (i < bots.length) {
               return ListTile(
-                leading: ringAvatar(bots[i][0][0], ai: i == 0),
+                leading: ringAvatar(firstLetter(bots[i][0]), ai: i == 0),
                 title: Text(
                   bots[i][0],
                   style: const TextStyle(fontWeight: FontWeight.bold),
@@ -362,7 +409,7 @@ class ChatsPage extends StatelessWidget {
             final u = users[i - bots.length] as Map<String, dynamic>;
             final name = (u['display_name'] ?? 'مستخدم').toString();
             return ListTile(
-              leading: ringAvatar(name[0]),
+              leading: ringAvatar(firstLetter(name)),
               title: Text(
                 name,
                 style: const TextStyle(fontWeight: FontWeight.bold),
@@ -404,7 +451,7 @@ class StatusPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Column(
                 children: [
-                  ringAvatar(names[i][0]),
+                  ringAvatar(firstLetter(names[i])),
                   const SizedBox(height: 6),
                   Text(names[i]),
                 ],
@@ -493,7 +540,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 gradient: LinearGradient(colors: [green, lightGreen]),
               ),
             ),
-            Positioned(bottom: -45, right: 20, child: ringAvatar(widget.user[0])),
+            Positioned(
+              bottom: -45,
+              right: 20,
+              child: ringAvatar(firstLetter(widget.user)),
+            ),
           ],
         ),
         const SizedBox(height: 55),
@@ -523,6 +574,16 @@ class _ProfilePageState extends State<ProfilePage> {
               MaterialPageRoute(builder: (_) => const AdminPage()),
             ),
           ),
+        ListTile(
+          leading: const Icon(Icons.info_outline, color: green),
+          title: const Text('حول التطبيق'),
+          subtitle: const Text('الإصدار $appVersion'),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AboutPage()),
+          ),
+        ),
         const ListTile(
           leading: Icon(Icons.language, color: green),
           title: Text('اللغة'),
@@ -550,6 +611,55 @@ class _ProfilePageState extends State<ProfilePage> {
           onChanged: (v) => setState(() => weakNet = v),
         ),
       ],
+    );
+  }
+}
+
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('حول التطبيق')),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: const [
+          SizedBox(height: 20),
+          CircleAvatar(
+            radius: 44,
+            backgroundColor: lightGreen,
+            child: Icon(Icons.chat, size: 48, color: Colors.white),
+          ),
+          SizedBox(height: 16),
+          Text(
+            'واتساب عبودي',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 30),
+          ListTile(
+            leading: Icon(Icons.engineering, color: green),
+            title: Text('مهندس التطبيق'),
+            subtitle: Text(engineerName),
+          ),
+          ListTile(
+            leading: Icon(Icons.calendar_month, color: green),
+            title: Text('تاريخ الإصدار'),
+            subtitle: Text(releaseDate),
+          ),
+          ListTile(
+            leading: Icon(Icons.verified, color: green),
+            title: Text('رقم الإصدار'),
+            subtitle: Text(appVersion),
+          ),
+          ListTile(
+            leading: Icon(Icons.copyright, color: green),
+            title: Text('حقوق التطبيق'),
+            subtitle: Text('جميع الحقوق محفوظة لمهندس التطبيق'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -589,9 +699,10 @@ class _AdminPageState extends State<AdminPage> {
               ...users.map((raw) {
                 final u = raw as Map<String, dynamic>;
                 final banned = u['is_banned'] == true;
+                final name = (u['display_name'] ?? 'مستخدم').toString();
                 return ListTile(
-                  leading: ringAvatar((u['display_name'] ?? 'م').toString()[0]),
-                  title: Text((u['display_name'] ?? 'مستخدم').toString()),
+                  leading: ringAvatar(firstLetter(name)),
+                  title: Text(name),
                   subtitle: Text('@${u['username'] ?? ''} - ${u['role'] ?? 'user'}'),
                   trailing: FilledButton(
                     style: FilledButton.styleFrom(
@@ -634,6 +745,13 @@ class _ChatPageState extends State<ChatPage> {
       widget.friend == 'نور' ||
       widget.friend == 'سارة';
 
+  @override
+  void dispose() {
+    input.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+
   void toBottom() {
     Future.delayed(const Duration(milliseconds: 100), () {
       if (scroll.hasClients) scroll.jumpTo(scroll.position.maxScrollExtent);
@@ -673,7 +791,8 @@ class _ChatPageState extends State<ChatPage> {
         titleSpacing: 0,
         title: Row(
           children: [
-            ringAvatar(widget.friend[0], ai: widget.friend == 'Aboudi AI'),
+            ringAvatar(firstLetter(widget.friend),
+                ai: widget.friend == 'Aboudi AI'),
             const SizedBox(width: 10),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
