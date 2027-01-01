@@ -22,6 +22,19 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Fix file arrangement
+        run: |
+          MAIN=$(find . -name main.dart -not -path './build/*' | head -1)
+          PUB=$(find . -name pubspec.yaml -not -path './build/*' | head -1)
+          echo "Found main: $MAIN"
+          echo "Found pubspec: $PUB"
+          cp "$MAIN" /tmp/main.dart
+          cp "$PUB" /tmp/pubspec.yaml
+          flutter create --platforms=android --project-name whatsapp_aboudi --org com.aboudi .
+          cp /tmp/pubspec.yaml pubspec.yaml
+          mkdir -p lib
+          cp /tmp/main.dart lib/main.dart
+
       - run: flutter pub get
 
       - run: flutter build apk --release
