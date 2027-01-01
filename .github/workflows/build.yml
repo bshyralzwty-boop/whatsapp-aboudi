@@ -1,27 +1,32 @@
-name: Build Academic Chat
+name: Build WhatsApp Aboudi
+
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
-        with: {distribution: 'zulu', java-version: '17'}
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
-        with: {flutter-version: '3.24.5', channel: 'stable', cache: false}
-      - name: Build
-        run: |
-          flutter clean
-          flutter pub get
-          keytool -genkeypair -v -keystore /tmp/academic.keystore -alias academic -keyalg RSA -keysize 2048 -validity 10000 -storepass academic123 -keypass academic123 -dname "CN=Academic, OU=Academic, O=Academic, L=Hajjah, ST=Hajjah, C=YE"
-          printf "storePassword=academic123\nkeyPassword=academic123\nkeyAlias=academic\nstoreFile=/tmp/academic.keystore\n" > android/key.properties
-          flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk /tmp/academic-chat.apk
-      - name: Release
-        env: {GH_TOKEN: ${{ github.token }}}
-        run: |
-          gh release delete v1 --yes || true
-          gh release create v1 /tmp/academic-chat.apk --title "Academic Chat V1" --notes "احذف القديم وثبت الجديد"
+        with:
+          flutter-version: '3.22.3'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whatsapp-aboudi-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
