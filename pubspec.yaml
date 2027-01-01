@@ -1,46 +1,13 @@
-name: aboudi_whatsapp
-description: واتساب عبودي - المهندس عبد الفتاح الزوطي
+name: whatsapp_aboudi
+description: WhatsApp Aboudi
 publish_to: 'none'
-version: 2.5.0+28
-
+version: 1.0.0+1
 environment:
-  sdk: '>=3.5.0 <4.0.0'
-  flutter: '>=3.24.0'
-
+  sdk: '>=3.3.0 <4.0.0'
 dependencies:
   flutter:
     sdk: flutter
-  # اللغة العربية - حل جذري للغة
-  flutter_localizations:
-    sdk: flutter
-  intl: 0.19.0
-
-  # فايربيس - نسخ ثابتة متوافقة مع Flutter 3.24.5
-  firebase_core: 3.6.0
-  cloud_firestore: 5.4.3
-  firebase_auth: 5.3.1
-
-  # الصور والملفات
-  image_picker: 1.1.2
+  supabase_flutter: 2.5.6
   shared_preferences: 2.3.2
-  http: 1.2.2
-  cached_network_image: 3.4.1
-  url_launcher: 6.3.0
-
-  # الصوت - حل جذري للكسور
-  audioplayers: 6.1.0
-  record: 5.1.2
-  permission_handler: 11.3.1
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: 4.0.0
-
-# حل جذري لتعارض المكتبات - يجبر كل المكتبات على نسخة واحدة
-dependency_overrides:
-  intl: 0.19.0
-
 flutter:
   uses-material-design: true
-  generate: true
